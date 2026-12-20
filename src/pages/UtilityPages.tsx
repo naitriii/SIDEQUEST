@@ -9,6 +9,12 @@ export function AboutPage() {
   return (
     <section className="bg-light-surface py-section-sm lg:py-section-lg sq-anim-unfold">
       <div className="max-w-[960px] mx-auto px-gutter-md">
+        <nav aria-label="Breadcrumb" className="font-label text-label-sm uppercase text-olive-ink mb-gutter-md">
+          <a href="/" className="hover:text-deep-burgundy">
+            Home
+          </a>{' '}
+          / <span className="text-near-black">About</span>
+        </nav>
         <span className="font-label text-label-sm uppercase text-deep-burgundy">
           About SIDEQUEST
         </span>
@@ -395,6 +401,12 @@ export function LocationIndexPage() {
   return (
     <section className="bg-light-surface py-section-sm sq-anim-unfold">
       <div className="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin">
+        <nav aria-label="Breadcrumb" className="font-label text-label-sm uppercase text-olive-ink mb-gutter-md">
+          <a href="/" className="hover:text-deep-burgundy">
+            Home
+          </a>{' '}
+          / <span className="text-near-black">Locations</span>
+        </nav>
         <span className="font-label text-label-sm uppercase text-deep-burgundy">
           Location Directory
         </span>

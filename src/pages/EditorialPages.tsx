@@ -29,6 +29,12 @@ export function CollectionsPage({
   return (
     <section className="bg-light-surface py-section-sm sq-anim-stamp">
       <div className="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin">
+        <nav aria-label="Breadcrumb" className="font-label text-label-sm uppercase text-olive-ink mb-gutter-md">
+          <a href="/" className="hover:text-deep-burgundy">
+            Home
+          </a>{' '}
+          / <span className="text-near-black">Collections</span>
+        </nav>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md mb-gutter-xl pb-gutter-lg border-b border-soft-warm-grey">
           <div>
             <span className="font-label text-label-sm uppercase text-deep-burgundy">
@@ -271,6 +277,12 @@ export function JournalPage() {
   return (
     <section className="bg-light-surface py-section-sm sq-anim-manuscript">
       <div className="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin">
+        <nav aria-label="Breadcrumb" className="font-label text-label-sm uppercase text-olive-ink mb-gutter-md">
+          <a href="/" className="hover:text-deep-burgundy">
+            Home
+          </a>{' '}
+          / <span className="text-near-black">Journal</span>
+        </nav>
         <span className="font-label text-label-sm uppercase text-deep-burgundy">
           Editorial Publication
         </span>

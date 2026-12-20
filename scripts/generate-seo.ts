@@ -73,14 +73,9 @@ function replaceOrInsertHeadTag(
 }
 
 function renderStaticFallback(seo: PageSEO): string {
-  const factsHtml =
-    seo.staticFacts && seo.staticFacts.length > 0
-      ? `\n        <ul>${seo.staticFacts
-          .map((fact) => `<li>${escapeHtml(fact)}</li>`)
-          .join('')}</ul>`
-      : '';
+  const parts = seo.canonicalPath.split('/').filter(Boolean);
 
-  const linksHtml =
+  const navHtml =
     seo.staticLinks.length > 0
       ? `\n        <nav aria-label="Related pages"><ul>${seo.staticLinks
           .map(
@@ -90,15 +85,133 @@ function renderStaticFallback(seo: PageSEO): string {
           .join('')}</ul></nav>`
       : '';
 
+  const heroFigure = seo.ogImage
+    ? `\n          <figure><img src="${escapeHtml(seo.ogImage)}" alt="${escapeHtml(seo.ogImageAlt)}" /></figure>`
+    : '';
+
+  // Discovery detail page — full editorial content + FAQ
+  const discovery =
+    parts.length === 2
+      ? DISCOVERIES.find((d) => d.category === parts[0] && d.slug === parts[1])
+      : undefined;
+  if (discovery) {
+    const cat = CATEGORIES.find((c) => c.id === discovery.category);
+    const loc = discovery.isOnline
+      ? 'Online worldwide'
+      : `${discovery.city}, ${discovery.state}, ${discovery.country}`;
+    const faqHtml =
+      discovery.faq.length > 0
+        ? `\n          <section><h2>Frequently Asked Questions</h2><dl>${discovery.faq
+            .map(
+              (f) => `<dt>${escapeHtml(f.q)}</dt><dd>${escapeHtml(f.a)}</dd>`
+            )
+            .join('')}</dl></section>`
+        : '';
+    return `<div id="root"><main>
+        <article>
+          <nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="${escapeHtml(cat?.route || '/discover')}">${escapeHtml(cat?.name || discovery.category)}</a> / <span>${escapeHtml(discovery.title)}</span></nav>
+          <h1>${escapeHtml(discovery.title)}</h1>
+          <p>${escapeHtml(discovery.shortIntro)}</p>${heroFigure}
+          <section><h2>What It Is</h2><p>${escapeHtml(discovery.description)}</p></section>
+          <section><h2>Why It Is Interesting</h2><p>${escapeHtml(discovery.whyInteresting)}</p></section>
+          <section><h2>What To Expect</h2><p>${escapeHtml(discovery.whatToExpect)}</p></section>
+          <section><h2>How To Experience It</h2><p>${escapeHtml(discovery.howToExperience)}</p></section>
+          <section><h2>Practical Details</h2><ul><li>Location: ${escapeHtml(loc)}</li><li>Time Required: ${escapeHtml(discovery.timeRequired)}</li><li>Budget: ${escapeHtml(discovery.budgetRange)}</li><li>Difficulty: ${escapeHtml(discovery.difficulty)}</li><li>Best Time: ${escapeHtml(discovery.bestTime)}</li><li>Provider: ${escapeHtml(discovery.provider)}</li><li>Verification: ${escapeHtml(discovery.verificationStatus)} (Checked ${escapeHtml(discovery.lastChecked)})</li></ul></section>${faqHtml}${navHtml}
+        </article>
+      </main></div>`;
+  }
+
+  // Journal detail page — full essay sections
+  const article =
+    parts[0] === 'journal' && parts[1]
+      ? JOURNAL.find((j) => j.slug === parts[1])
+      : undefined;
+  if (article) {
+    const sectionsHtml = article.sections
+      .map(
+        (s) =>
+          `${s.h2 ? `<h2>${escapeHtml(s.h2)}</h2>` : ''}${s.h3 ? `<h3>${escapeHtml(s.h3)}</h3>` : ''}<p>${escapeHtml(s.body)}</p>`
+      )
+      .join('\n          ');
+    return `<div id="root"><main>
+        <article>
+          <nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/journal">Journal</a> / <span>${escapeHtml(article.title)}</span></nav>
+          <p>${escapeHtml(article.category)} · <time datetime="${escapeHtml(seo.lastmod)}">${escapeHtml(article.date)}</time> · ${escapeHtml(article.readTime)}</p>
+          <h1>${escapeHtml(article.title)}</h1>
+          <p>${escapeHtml(article.excerpt)}</p>${heroFigure}
+          ${sectionsHtml}${navHtml}
+        </article>
+      </main></div>`;
+  }
+
+  // Trip detail page — full itinerary & inclusions
+  const trip =
+    parts[0] === 'trips' && parts[1]
+      ? TRIPS.find((t) => t.slug === parts[1])
+      : undefined;
+  if (trip) {
+    const itinHtml = trip.itinerary
+      .map(
+        (step) =>
+          `<li><strong>${escapeHtml(step.day)}: ${escapeHtml(step.title)}</strong> — ${escapeHtml(step.detail)}</li>`
+      )
+      .join('');
+    const incHtml = trip.included.map((x) => `<li>${escapeHtml(x)}</li>`).join('');
+    const excHtml = trip.excluded.map((x) => `<li>${escapeHtml(x)}</li>`).join('');
+    return `<div id="root"><main>
+        <article>
+          <nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/trips">Trips</a> / <span>${escapeHtml(trip.title)}</span></nav>
+          <h1>${escapeHtml(trip.title)}</h1>
+          <p>${escapeHtml(trip.editorialNote)}</p>${heroFigure}
+          <section><h2>Trip Snapshot</h2><ul><li>Destination: ${escapeHtml(trip.destination)}, ${escapeHtml(trip.state)}, ${escapeHtml(trip.country)}</li><li>Departure City: ${escapeHtml(trip.departureCity)}</li><li>Duration: ${trip.days} Days / ${trip.nights} Nights</li><li>Pricing: ${escapeHtml(trip.pricePerPerson)}</li><li>Organiser: ${escapeHtml(trip.organiserName)}</li><li>Verification: ${escapeHtml(trip.verificationStatus)} (Checked ${escapeHtml(trip.lastVerified)})</li></ul></section>
+          <section><h2>Itinerary</h2><ol>${itinHtml}</ol></section>
+          <section><h2>Included</h2><ul>${incHtml}</ul></section>
+          <section><h2>Excluded</h2><ul>${excHtml}</ul></section>${navHtml}
+        </article>
+      </main></div>`;
+  }
+
+  // Collection detail page — full member list with intros
+  const collection =
+    parts[0] === 'collections' && parts[1]
+      ? COLLECTIONS.find((c) => getCollectionPath(c.title) === seo.canonicalPath)
+      : undefined;
+  if (collection) {
+    const members = collection.discoveryIds
+      .map((id) => DISCOVERIES.find((d) => d.id === id))
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+    const listHtml = members
+      .map(
+        (m) =>
+          `<li><a href="${escapeHtml(getDiscoveryPath(m))}">${escapeHtml(m.title)}</a> — ${escapeHtml(m.shortIntro)}</li>`
+      )
+      .join('');
+    return `<div id="root"><main>
+        <article>
+          <nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/collections">Collections</a> / <span>${escapeHtml(collection.title)}</span></nav>
+          <h1>${escapeHtml(collection.title)}</h1>
+          <p>${escapeHtml(collection.subtitle)}</p>${heroFigure}
+          <section><h2>Curated Entries (${members.length})</h2><ul>${listHtml}</ul></section>${navHtml}
+        </article>
+      </main></div>`;
+  }
+
+  const factsHtml =
+    seo.staticFacts && seo.staticFacts.length > 0
+      ? `\n        <ul>${seo.staticFacts
+          .map((fact) => `<li>${escapeHtml(fact)}</li>`)
+          .join('')}</ul>`
+      : '';
+
   return `<div id="root"><main>
         <article>
           <h1>${escapeHtml(seo.staticH1)}</h1>
-          <p>${escapeHtml(seo.staticSummary)}</p>${factsHtml}${linksHtml}
+          <p>${escapeHtml(seo.staticSummary)}</p>${seo.indexable ? heroFigure : ''}${factsHtml}${navHtml}
         </article>
       </main></div>`;
 }
 
-function buildHtmlForPage(template: string, seo: PageSEO): string {
+function buildHtmlForPage(template: string, seo: PageSEO, origin: string): string {
   let out = template;
 
   out = replaceOrInsertHeadTag(
@@ -123,6 +236,21 @@ function buildHtmlForPage(template: string, seo: PageSEO): string {
   );
   out = replaceOrInsertHeadTag(
     out,
+    /<meta\s+name="author"[^>]*>/i,
+    `<meta name="author" content="${escapeHtml(SITE_NAME)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+name="application-name"[^>]*>/i,
+    `<meta name="application-name" content="${escapeHtml(SITE_NAME)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+name="theme-color"[^>]*>/i,
+    `<meta name="theme-color" content="#F4F1EA" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
     /<meta\s+property="og:type"[^>]*>/i,
     `<meta property="og:type" content="${escapeHtml(seo.ogType)}" />`
   );
@@ -130,6 +258,11 @@ function buildHtmlForPage(template: string, seo: PageSEO): string {
     out,
     /<meta\s+property="og:site_name"[^>]*>/i,
     `<meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+property="og:locale"[^>]*>/i,
+    `<meta property="og:locale" content="en_IN" />`
   );
   out = replaceOrInsertHeadTag(
     out,
@@ -186,6 +319,18 @@ function buildHtmlForPage(template: string, seo: PageSEO): string {
     /<link\s+rel="canonical"[^>]*>/i,
     `<link rel="canonical" href="${escapeHtml(seo.canonicalUrl)}" />`
   );
+  if (origin) {
+    out = replaceOrInsertHeadTag(
+      out,
+      /<link\s+rel="sitemap"[^>]*>/i,
+      `<link rel="sitemap" type="application/xml" title="Sitemap" href="${escapeHtml(`${origin}/sitemap.xml`)}" />`
+    );
+    out = replaceOrInsertHeadTag(
+      out,
+      /<link\s+rel="alternate"\s+type="text\/plain"[^>]*>/i,
+      `<link rel="alternate" type="text/plain" title="AI Directory" href="${escapeHtml(`${origin}/llms.txt`)}" />`
+    );
+  }
   out = replaceOrInsertHeadTag(
     out,
     /<script\s+type="application\/ld\+json"\s+id="sq-jsonld">[\s\S]*?<\/script>/i,
@@ -201,17 +346,26 @@ function buildSitemapXml(pages: PageSEO[], origin: string): string {
     .filter((p) => p.indexable)
     .map((p) => {
       const loc = origin ? p.canonicalUrl : p.canonicalPath;
+      const imageXml =
+        p.ogImage && /^https?:\/\//i.test(p.ogImage)
+          ? `\n    <image:image>
+      <image:loc>${escapeXml(p.ogImage)}</image:loc>
+      <image:title>${escapeXml(p.staticH1)}</image:title>
+      <image:caption>${escapeXml(p.ogImageAlt)}</image:caption>
+    </image:image>`
+          : '';
       return `  <url>
     <loc>${escapeXml(loc)}</loc>
     <lastmod>${escapeXml(p.lastmod || DEFAULT_LASTMOD)}</lastmod>
     <changefreq>${escapeXml(p.changefreq)}</changefreq>
-    <priority>${escapeXml(p.priority)}</priority>
+    <priority>${escapeXml(p.priority)}</priority>${imageXml}
   </url>`;
     })
     .join('\n');
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${rows}
 </urlset>
 `;
@@ -410,7 +564,7 @@ function main() {
 
   let writtenCount = 0;
   for (const seo of allToRender) {
-    const html = buildHtmlForPage(template, seo);
+    const html = buildHtmlForPage(template, seo, origin);
     if (seo.path === '/') {
       fs.writeFileSync(indexHtmlPath, html, 'utf8');
     } else {

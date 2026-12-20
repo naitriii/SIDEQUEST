@@ -27,6 +27,8 @@ export function safeSet<T>(key: string, val: T): void {
 
 export function slugify(str: string): string {
   return String(str)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');

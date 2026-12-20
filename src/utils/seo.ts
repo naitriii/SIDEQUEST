@@ -191,6 +191,8 @@ export const TRIP_SUBPAGES: Record<
 
 export function slugifyPath(str: string): string {
   return String(str)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
@@ -257,6 +259,12 @@ function formatDescription(raw: string): string {
   return `${(lastSpace > 110 ? slice.slice(0, lastSpace) : slice).trimEnd()}…`;
 }
 
+function ensureDescriptionRange(raw: string, fallbackSuffix: string): string {
+  const cleaned = raw.replace(/\s+/g, ' ').trim();
+  if (cleaned.length >= 120) return formatDescription(cleaned);
+  return formatDescription(`${cleaned} ${fallbackSuffix}`);
+}
+
 function makeAbsoluteUrl(origin: string, path: string): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
   if (!cleanOrigin) return path;
@@ -285,6 +293,17 @@ function makeOrganizationSchema(origin: string) {
     description:
       'SIDEQUEST is a curated discovery platform for unusual experiences, hidden places, niche hobbies, creative experiments, digital rabbit holes, and unique trips.',
     slogan: 'For the curious, not the conventional.',
+    knowsAbout: [
+      'unusual experiences',
+      'interesting hobbies',
+      'hidden places',
+      'creative activities',
+      'digital discoveries',
+      'things to do',
+      'local activities',
+      'weekend experiences',
+      'unique travel ideas',
+    ],
   };
 }
 
@@ -309,6 +328,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
     '@id': `${makeAbsoluteUrl(origin, '/')}#website`,
     name: SITE_NAME,
     url: makeAbsoluteUrl(origin, '/'),
+    inLanguage: 'en',
     description:
       'Curated discovery platform for unusual experiences, hidden places, interesting hobbies, creative activities, digital rabbit holes, and unique travel ideas.',
     potentialAction: {
@@ -355,6 +375,8 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
             name: title,
             description,
             url: makeAbsoluteUrl(origin, '/'),
+            inLanguage: 'en',
+            image: DEFAULT_OG_IMAGE,
             isPartOf: { '@id': `${makeAbsoluteUrl(origin, '/')}#website` },
             mainEntity: {
               '@type': 'ItemList',
@@ -431,6 +453,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
             name: 'Discover Beyond Routine',
             description,
             url: makeAbsoluteUrl(origin, '/discover'),
+            inLanguage: 'en',
             mainEntity: {
               '@type': 'ItemList',
               numberOfItems: DISCOVERIES.length,
@@ -484,6 +507,8 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
             name: cat.name,
             description: seo.description,
             url: makeAbsoluteUrl(origin, canonicalPath),
+            inLanguage: 'en',
+            image: cat.image,
             mainEntity: {
               '@type': 'ItemList',
               numberOfItems: items.length,
@@ -545,6 +570,8 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
           name: d.title,
           description: d.metaDescription,
           image: [d.image],
+          inLanguage: 'en',
+          isAccessibleForFree: true,
           datePublished: d.lastChecked,
           dateModified: d.lastChecked,
           articleSection: cat.name,
@@ -561,6 +588,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
           name: d.title,
           description: d.shortIntro,
           image: d.image,
+          ...(d.budgetTier === 'free' ? { isAccessibleForFree: true } : {}),
           address: {
             '@type': 'PostalAddress',
             addressLocality: d.city,
@@ -581,6 +609,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
           description: d.shortIntro,
           applicationCategory: 'EducationalApplication',
           operatingSystem: 'All',
+          isAccessibleForFree: true,
           offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
         });
       }
@@ -678,6 +707,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
             name: 'Journeys Worth Taking',
             description,
             url: makeAbsoluteUrl(origin, '/trips'),
+            inLanguage: 'en',
             mainEntity: {
               '@type': 'ItemList',
               numberOfItems: TRIPS.length,
@@ -737,6 +767,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
             name: sub.h1,
             description: sub.description,
             url: makeAbsoluteUrl(origin, canonicalPath),
+            inLanguage: 'en',
             mainEntity: {
               '@type': 'ItemList',
               numberOfItems: matching.length,
@@ -769,8 +800,9 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
     if (t) {
       const canonicalPath = getTripPath(t);
       const canonicalUrl = makeAbsoluteUrl(origin, canonicalPath);
+      const fullTripTitle = `${t.title} (${t.days}D/${t.nights}N) | SIDEQUEST`;
       const title = formatTitle(
-        `${t.title} (${t.days}D/${t.nights}N) | SIDEQUEST`
+        fullTripTitle.length <= 62 ? fullTripTitle : `${t.title} | SIDEQUEST`
       );
       const description = formatDescription(
         `${t.destination} ${t.days}-day ${t.tripCategory.toLowerCase()} from ${t.departureCity}. ${t.editorialNote}`
@@ -889,6 +921,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
             name: 'Curated Collections',
             description,
             url: makeAbsoluteUrl(origin, '/collections'),
+            inLanguage: 'en',
             mainEntity: {
               '@type': 'ItemList',
               numberOfItems: COLLECTIONS.length,
@@ -963,6 +996,8 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
               name: c.title,
               description,
               url: makeAbsoluteUrl(origin, canonicalPath),
+              inLanguage: 'en',
+              image: members[0]?.image || DEFAULT_OG_IMAGE,
               mainEntity: {
                 '@type': 'ItemList',
                 numberOfItems: members.length,
@@ -1025,6 +1060,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
             name: 'The SIDEQUEST Journal',
             description,
             url: makeAbsoluteUrl(origin, '/journal'),
+            inLanguage: 'en',
             blogPost: JOURNAL.map((j) => ({
               '@type': 'BlogPosting',
               headline: j.title,
@@ -1088,6 +1124,8 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
               headline: j.title,
               description: j.metaDescription,
               image: [j.image],
+              inLanguage: 'en',
+              isAccessibleForFree: true,
               datePublished: isoDate,
               dateModified: isoDate,
               wordCount,
@@ -1143,6 +1181,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
             name: 'About SIDEQUEST',
             description,
             url: makeAbsoluteUrl(origin, '/about'),
+            inLanguage: 'en',
           },
         ],
       },
@@ -1164,7 +1203,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
       canonicalUrl: makeAbsoluteUrl(origin, '/saved'),
       title: 'Saved Discoveries & Bookmarks | SIDEQUEST',
       description:
-        'View your locally saved discoveries, trips, collections, and journal essays stored privately in your browser.',
+        'View your locally saved unusual experiences, hidden places, trips, collections, and journal essays stored privately in your browser with no account.',
       keywords: ['saved sidequests', 'bookmarks'],
       robots: 'noindex, follow',
       ogType: 'website',
@@ -1241,6 +1280,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
             name: 'Explore India & The World',
             description,
             url: makeAbsoluteUrl(origin, '/locations'),
+            inLanguage: 'en',
             mainEntity: {
               '@type': 'ItemList',
               numberOfItems: countries.length,
@@ -1280,8 +1320,12 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
       const stateNames = Object.keys(cData.states);
       const items = DISCOVERIES.filter((d) => d.country === country);
       const title = formatTitle(`Unusual Things to Do in ${country} | SIDEQUEST`);
+      const discoveryWord = items.length === 1 ? 'discovery' : 'discoveries';
+      const regionWord = stateNames.length === 1 ? 'region' : 'regions';
       const description = formatDescription(
-        `Explore ${items.length > 0 ? `${items.length} curated discoveries across ` : 'local activities, hidden places, and workshops across '}${stateNames.length} ${stateNames.length === 1 ? 'region' : 'regions'} in ${country}.`
+        items.length > 0
+          ? `Explore ${items.length} curated ${discoveryWord}, hidden places, and unusual things to do across ${stateNames.length} ${regionWord} in ${country}, plus local activity guides.`
+          : `Discover unusual experiences, hidden places, creative workshops, and local activities across ${stateNames.length} ${regionWord} in ${country} with SIDEQUEST.`
       );
       return {
         path: normalized,
@@ -1314,6 +1358,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
               name: `${country} Discovery Guide`,
               description,
               url: makeAbsoluteUrl(origin, canonicalPath),
+              inLanguage: 'en',
               about: { '@type': 'Country', name: country },
               mainEntity: {
                 '@type': 'ItemList',
@@ -1354,8 +1399,19 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
         const trips = TRIPS.filter((t) => t.country === country && t.state === st);
         const cityList = sData.cities.map((c) => c.name);
         const title = formatTitle(`Hidden Places & Things to Do in ${st} | SIDEQUEST`);
-        const description = formatDescription(
-          `Discover unusual workshops, hidden gems, and weekend getaways across ${cityList.slice(0, 4).join(', ')} in ${st}, ${country}.`
+        const selectedCities: string[] = [];
+        for (const ci of cityList.slice(0, 4)) {
+          const candidate = [...selectedCities, ci].join(', ');
+          const test = `Discover unusual experiences, hidden places, creative workshops, and weekend getaways across ${candidate} in ${st}, ${country} with SIDEQUEST.`;
+          if (selectedCities.length === 0 || test.length <= 160) {
+            selectedCities.push(ci);
+          } else {
+            break;
+          }
+        }
+        const description = ensureDescriptionRange(
+          `Discover unusual experiences, hidden places, creative workshops, and weekend getaways across ${selectedCities.join(', ')} in ${st}, ${country}.`,
+          'Plan your next curiosity-led outing with SIDEQUEST.'
         );
         return {
           path: normalized,
@@ -1389,6 +1445,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
                 name: `${st}, ${country}`,
                 description,
                 url: makeAbsoluteUrl(origin, canonicalPath),
+                inLanguage: 'en',
                 about: {
                   '@type': 'AdministrativeArea',
                   name: st,
@@ -1443,11 +1500,15 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
           const intro =
             city.intro ||
             `Curated workshops, overlooked spaces, and weekend departures around ${city.name}, ${st}.`;
+          const fullCityTitle = `Things to Do & Hidden Places in ${city.name} | SIDEQUEST`;
           const title = formatTitle(
-            `Things to Do & Hidden Places in ${city.name} | SIDEQUEST`
+            fullCityTitle.length <= 60
+              ? fullCityTitle
+              : `Things to Do in ${city.name} | SIDEQUEST`
           );
-          const description = formatDescription(
-            `${intro} Explore unusual experiences, local activities, and weekend ideas in ${city.name}.`
+          const description = ensureDescriptionRange(
+            `${intro} Explore unusual experiences, local activities, and weekend ideas in ${city.name}.`,
+            'Find creative hobbies and hidden places with SIDEQUEST.'
           );
           return {
             path: normalized,
@@ -1484,6 +1545,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
                   name: `${city.name} — More Than You Expect`,
                   description,
                   url: makeAbsoluteUrl(origin, canonicalPath),
+                  inLanguage: 'en',
                   about: {
                     '@type': 'City',
                     name: city.name,
@@ -1598,8 +1660,12 @@ export function applyDocumentSEO(seo: PageSEO): void {
   upsertMeta('name', 'description', seo.description);
   upsertMeta('name', 'keywords', seo.keywords.join(', '));
   upsertMeta('name', 'robots', seo.robots);
+  upsertMeta('name', 'author', SITE_NAME);
+  upsertMeta('name', 'application-name', SITE_NAME);
+  upsertMeta('name', 'theme-color', '#F4F1EA');
   upsertMeta('property', 'og:type', seo.ogType);
   upsertMeta('property', 'og:site_name', SITE_NAME);
+  upsertMeta('property', 'og:locale', 'en_IN');
   upsertMeta('property', 'og:title', seo.title);
   upsertMeta('property', 'og:description', seo.description);
   upsertMeta('property', 'og:url', seo.canonicalUrl);
