@@ -4,6 +4,7 @@ import { EVENTS as CURATED_EVENTS } from '../src/data/events';
 import type { EventItem } from '../src/types';
 import { deriveFreshnessLabel, deriveLifecycleStatus } from './dedupe';
 import { EMPTY_FX_RATES } from './fx';
+import { processEventImage } from './imagePipeline';
 import type { ServerDbSchema } from './types';
 
 const STORE_DIR = path.resolve(process.cwd(), 'server-data');
@@ -63,7 +64,7 @@ function hydrateBaselineEvents(nowIso: string): EventItem[] {
     };
     base.eventStatus = deriveLifecycleStatus(base, nowIso);
     base.freshnessLabel = deriveFreshnessLabel(base, nowIso);
-    return base;
+    return processEventImage(base, nowIso);
   });
 }
 

@@ -15,6 +15,7 @@ import {
   validateIncomingEvent,
 } from './dedupe';
 import { refreshFxRatesIfStale } from './fx';
+import { processEventImage } from './imagePipeline';
 import { loadStore, saveStore } from './store';
 import {
   TARGET_CITIES,
@@ -180,7 +181,8 @@ async function executeSync(options: SyncOptions): Promise<SyncRunLog[]> {
         anyProviderSucceeded = true;
       }
 
-      for (const incoming of result.events) {
+      for (const rawIncoming of result.events) {
+        const incoming = processEventImage(rawIncoming, nowIso);
         const check = validateIncomingEvent(incoming);
         if (!check.valid) {
           awaitingVerification += 1;

@@ -216,8 +216,37 @@ export interface EventItem {
   image: string;
   imageAlt: string;
   hasVerifiedPhoto: boolean;
+  imageMetadata?: {
+    originalUrl: string;
+    optimizedUrl: string;
+    source: string;
+    format: 'webp' | 'avif' | 'jpeg';
+    originalSizeKb?: number;
+    optimizedSizeKb: number;
+    width: number;
+    height: number;
+    aspectRatio: string;
+    altText: string;
+    processedAt: string;
+    verifiedRelevant: boolean;
+  };
   seoTitle: string;
   metaDescription: string;
+}
+
+export interface ImageMetadata {
+  originalUrl: string;
+  optimizedUrl: string;
+  source: string;
+  format: 'webp' | 'avif' | 'jpeg';
+  originalSizeKb?: number;
+  optimizedSizeKb: number;
+  width: number;
+  height: number;
+  aspectRatio: string;
+  altText: string;
+  processedAt: string;
+  verifiedRelevant: boolean;
 }
 
 export type ProviderConnectionStatus =
