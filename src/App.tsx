@@ -11,6 +11,7 @@ import {
   JournalDetailPage,
   JournalPage,
 } from './pages/EditorialPages';
+import { EventDetailPage, EventsPage } from './pages/EventsPages';
 import { HomePage } from './pages/HomePage';
 import { TripDetailPage, TripsPage } from './pages/TripsPages';
 import {
@@ -136,7 +137,7 @@ export default function App() {
   }>({
     mood: 'Tactile',
     angle: 24,
-    pickId: 'exp-01',
+    pickId: 'exp-pottery-lab',
     microIndex: 0,
   });
 
@@ -510,6 +511,26 @@ export default function App() {
     if (parts[0] === 'trips' && parts[1]) {
       return (
         <TripDetailPage
+          slug={parts[1]}
+          isSaved={isSaved}
+          onToggleSave={toggleSave}
+        />
+      );
+    }
+
+    if (currentPath === '/events') {
+      return (
+        <EventsPage
+          location={location}
+          isSaved={isSaved}
+          onToggleSave={toggleSave}
+        />
+      );
+    }
+
+    if (parts[0] === 'events' && parts[1]) {
+      return (
+        <EventDetailPage
           slug={parts[1]}
           isSaved={isSaved}
           onToggleSave={toggleSave}

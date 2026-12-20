@@ -285,6 +285,10 @@ export function TripDetailPage({ slug, isSaved, onToggleSave }: TripDetailPagePr
                 alt={t.imageAlt}
                 className="w-full h-full object-cover"
                 loading="eager"
+                plateKicker={`${t.tripCategory} · ${t.days}D/${t.nights}N`}
+                plateTitle={t.title}
+                plateLocation={`${t.city}, ${t.state}`}
+                plateStatus={t.verificationStatus}
               />
             </div>
           </div>
@@ -341,6 +345,12 @@ export function TripDetailPage({ slug, isSaved, onToggleSave }: TripDetailPagePr
                 {saved ? 'Saved' : 'Save Trip'}
               </button>
             </div>
+            {t.bookingUrl && (
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Third-party organiser: SIDEQUEST does not sell tickets or run departures. Confirm
+                dates, pricing, and availability directly with {t.organiserName}.
+              </p>
+            )}
           </div>
         </div>
 

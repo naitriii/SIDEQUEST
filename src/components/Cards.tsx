@@ -22,6 +22,10 @@ export function DiscoveryCard({ discovery: d, saved, onToggleSave }: DiscoveryCa
         <ArchivalImage
           src={d.image}
           alt={d.imageAlt}
+          plateKicker={cat ? `${cat.num} · ${cat.name}` : d.category}
+          plateTitle={d.title}
+          plateLocation={locText}
+          plateStatus={d.verificationStatus}
           className="w-full h-full object-cover transition-transform duration-image-hover group-hover:scale-[1.03]"
         />
       </a>
@@ -102,6 +106,10 @@ export function TripCard({
         <ArchivalImage
           src={t.image}
           alt={t.imageAlt}
+          plateKicker={`${t.tripCategory} · ${t.days}D/${t.nights}N`}
+          plateTitle={t.title}
+          plateLocation={`${t.destination}, ${t.state}`}
+          plateStatus={t.verificationStatus}
           className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-image-hover"
         />
       </a>

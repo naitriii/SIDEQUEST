@@ -1,4 +1,5 @@
 import { Shuffle } from 'lucide-react';
+import { DISCOVERIES } from '../data/content';
 import type { GeneratorState, UserLocation } from '../types';
 
 interface SidequestGeneratorProps {
@@ -27,7 +28,7 @@ export function SidequestGenerator({
           The Sidequest Generator
         </span>
         <span className="font-label text-label-sm uppercase text-warm-ivory">
-          25 Curated Entries
+          {DISCOVERIES.length} Real Entries
         </span>
       </div>
 

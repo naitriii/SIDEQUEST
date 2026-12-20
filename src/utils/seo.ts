@@ -1,6 +1,7 @@
 import { CATEGORIES, COLLECTIONS, DISCOVERIES, JOURNAL, TRIPS } from '../data/content';
+import { EVENTS, getEventPath, getUpcomingEvents, isEventUpcoming, TODAY_ISO } from '../data/events';
 import { LOCATIONS } from '../data/locations';
-import type { CategoryId, Discovery, JournalArticle, Trip } from '../types';
+import type { CategoryId, Discovery, EventItem, JournalArticle, Trip } from '../types';
 
 export interface PageSEO {
   path: string;
@@ -214,6 +215,29 @@ export function getJournalPath(j: JournalArticle): string {
   return `/journal/${j.slug}`;
 }
 
+export { getEventPath };
+
+function getCategoryEditorialBanner(catId?: string): { image: string; alt: string } {
+  const cat = CATEGORIES.find((c) => c.id === catId);
+  return cat
+    ? { image: cat.image, alt: cat.imageAlt }
+    : { image: DEFAULT_OG_IMAGE, alt: DEFAULT_OG_IMAGE_ALT };
+}
+
+function getSafeDiscoveryImage(d?: Discovery): { image: string; alt: string } {
+  if (d && d.hasVerifiedPhoto && d.image) {
+    return { image: d.image, alt: d.imageAlt };
+  }
+  return getCategoryEditorialBanner(d?.category);
+}
+
+function getSafeTripImage(t?: Trip): { image: string; alt: string } {
+  if (t && t.image) {
+    return { image: t.image, alt: t.imageAlt };
+  }
+  return getCategoryEditorialBanner('hidden-worlds');
+}
+
 export function getCountryPath(country: string): string {
   return `/locations/${slugifyPath(country)}`;
 }
@@ -396,14 +420,15 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
       staticH1: 'For the curious, not the conventional.',
       staticSummary: description,
       staticFacts: [
-        '25 curated discoveries across 5 worlds',
-        '4 trips and independent weekend itineraries',
-        '10 thematic collections and 3 editorial essays',
+        `${DISCOVERIES.length} real discoveries across 5 worlds`,
+        `${getUpcomingEvents().length} upcoming events and ${TRIPS.length} trips/itineraries`,
+        `${COLLECTIONS.length} thematic collections and ${JOURNAL.length} editorial essays`,
         'India-first and international destination guides',
       ],
       staticLinks: [
         ...CATEGORIES.map((c) => ({ href: c.route, label: `${c.num}. ${c.name}` })),
         { href: '/discover', label: 'Discover All Activities' },
+        { href: '/events', label: 'Events & Festivals' },
         { href: '/trips', label: 'Trips & Weekend Getaways' },
         { href: '/collections', label: 'Curated Collections' },
         { href: '/journal', label: 'Editorial Journal' },
@@ -420,7 +445,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
   if (normalized === '/discover') {
     const title = 'Discover Unusual Activities & Things to Do | SIDEQUEST';
     const description =
-      'Filter 25 curated experiences, workshops, hidden places, creative activities, niche hobbies, and online rabbit holes by location, budget, and style.';
+      `Filter ${DISCOVERIES.length} real experiences, workshops, hidden places, creative activities, niche hobbies, and online archives by location, budget, and setting.`;
     return {
       path: '/discover',
       canonicalPath: '/discover',
@@ -527,7 +552,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
       staticSummary: seo.editorialLead,
       staticLinks: [
         ...items.map((d) => ({ href: getDiscoveryPath(d), label: d.title })),
-        { href: '/discover', label: 'All 25 Discoveries' },
+        { href: '/discover', label: `All ${DISCOVERIES.length} Discoveries` },
       ],
       indexable: true,
       priority: '0.9',
@@ -557,6 +582,9 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
         ])
       );
 
+      const safeImg = getSafeDiscoveryImage(d);
+      const hasPhoto = Boolean(d.hasVerifiedPhoto && d.image);
+
       const graph: Record<string, unknown>[] = [
         webSiteRef,
         makeBreadcrumbs(origin, [
@@ -569,7 +597,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
           headline: d.title,
           name: d.title,
           description: d.metaDescription,
-          image: [d.image],
+          ...(hasPhoto ? { image: [d.image] } : {}),
           inLanguage: 'en',
           isAccessibleForFree: true,
           datePublished: d.lastChecked,
@@ -587,10 +615,14 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
           '@type': d.category === 'hidden-worlds' ? 'TouristAttraction' : 'Place',
           name: d.title,
           description: d.shortIntro,
-          image: d.image,
+          ...(hasPhoto ? { image: d.image } : {}),
+          ...(d.officialWebsite ? { url: d.officialWebsite } : {}),
+          ...(d.socialUrl ? { sameAs: d.socialUrl } : {}),
+          ...(d.openingHours ? { openingHours: d.openingHours } : {}),
           ...(d.budgetTier === 'free' ? { isAccessibleForFree: true } : {}),
           address: {
             '@type': 'PostalAddress',
+            ...(d.address ? { streetAddress: d.address } : {}),
             addressLocality: d.city,
             addressRegion: d.state,
             addressCountry: d.country,
@@ -601,11 +633,11 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
             longitude: d.lng,
           },
         });
-      } else if (d.isOnline && d.provider.startsWith('https://')) {
+      } else if (d.isOnline && (d.officialWebsite || d.provider.startsWith('https://'))) {
         graph.push({
           '@type': 'WebApplication',
           name: d.title,
-          url: d.provider,
+          url: d.officialWebsite || d.provider,
           description: d.shortIntro,
           applicationCategory: 'EducationalApplication',
           operatingSystem: 'All',
@@ -644,8 +676,8 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
         keywords,
         robots: 'index, follow, max-image-preview:large, max-snippet:-1',
         ogType: 'article',
-        ogImage: d.image,
-        ogImageAlt: d.imageAlt,
+        ogImage: safeImg.image,
+        ogImageAlt: safeImg.alt,
         schema: { '@context': 'https://schema.org', '@graph': graph },
         staticH1: d.title,
         staticSummary: `${d.shortIntro} ${d.description}`,
@@ -692,8 +724,8 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
       ],
       robots: 'index, follow, max-image-preview:large, max-snippet:-1',
       ogType: 'website',
-      ogImage: TRIPS[0].image,
-      ogImageAlt: TRIPS[0].imageAlt,
+      ogImage: getSafeTripImage(TRIPS[0]).image,
+      ogImageAlt: getSafeTripImage(TRIPS[0]).alt,
       schema: {
         '@context': 'https://schema.org',
         '@graph': [
@@ -751,8 +783,8 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
       keywords: sub.keywords,
       robots: 'index, follow, max-image-preview:large, max-snippet:-1',
       ogType: 'website',
-      ogImage: (matching[0] || TRIPS[0]).image,
-      ogImageAlt: (matching[0] || TRIPS[0]).imageAlt,
+      ogImage: getSafeTripImage(matching[0] || TRIPS[0]).image,
+      ogImageAlt: getSafeTripImage(matching[0] || TRIPS[0]).alt,
       schema: {
         '@context': 'https://schema.org',
         '@graph': [
@@ -823,8 +855,8 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
         ],
         robots: 'index, follow, max-image-preview:large, max-snippet:-1',
         ogType: 'article',
-        ogImage: t.image,
-        ogImageAlt: t.imageAlt,
+        ogImage: getSafeTripImage(t).image,
+        ogImageAlt: getSafeTripImage(t).alt,
         schema: {
           '@context': 'https://schema.org',
           '@graph': [
@@ -839,7 +871,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
               name: t.title,
               description,
               url: canonicalUrl,
-              image: t.image,
+              ...(t.image ? { image: t.image } : {}),
               touristType: t.tags,
               provider: {
                 '@type': 'Organization',
@@ -880,6 +912,212 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
         priority: '0.8',
         changefreq: 'monthly',
         lastmod: t.lastVerified || DEFAULT_LASTMOD,
+      };
+    }
+  }
+
+  // 6b. EVENTS INDEX & EVENT DETAIL
+  if (normalized === '/events') {
+    const upcoming = getUpcomingEvents();
+    const title = 'Upcoming Events, Festivals & Exhibitions | SIDEQUEST';
+    const description = formatDescription(
+      `Browse ${upcoming.length} upcoming verified festivals, art fairs, book fairs, and cultural events across India with dates, venues, official links, and past archive.`
+    );
+    return {
+      path: '/events',
+      canonicalPath: '/events',
+      canonicalUrl: makeAbsoluteUrl(origin, '/events'),
+      title,
+      description,
+      keywords: [
+        'events India',
+        'festivals India 2026 2027',
+        'art fairs India',
+        'literature festivals India',
+        'cultural events',
+        'things to do this weekend',
+      ],
+      robots: 'index, follow, max-image-preview:large, max-snippet:-1',
+      ogType: 'website',
+      ogImage: CATEGORIES[0].image,
+      ogImageAlt: CATEGORIES[0].imageAlt,
+      schema: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          webSiteRef,
+          makeBreadcrumbs(origin, [
+            { name: 'Home', path: '/' },
+            { name: 'Events', path: '/events' },
+          ]),
+          {
+            '@type': 'CollectionPage',
+            name: 'Events & Festivals',
+            description,
+            url: makeAbsoluteUrl(origin, '/events'),
+            inLanguage: 'en',
+            mainEntity: {
+              '@type': 'ItemList',
+              numberOfItems: upcoming.length,
+              itemListElement: upcoming.map((ev, idx) => ({
+                '@type': 'ListItem',
+                position: idx + 1,
+                name: ev.title,
+                url: makeAbsoluteUrl(origin, getEventPath(ev)),
+              })),
+            },
+          },
+        ],
+      },
+      staticH1: 'Real Events, Festivals & Exhibitions',
+      staticSummary: description,
+      staticFacts: [
+        `${upcoming.length} upcoming/live listings as of ${TODAY_ISO}`,
+        `${EVENTS.length - upcoming.length} archived past edition(s)`,
+        'Official organiser links and verification status shown on every listing',
+      ],
+      staticLinks: EVENTS.map((ev) => ({
+        href: getEventPath(ev),
+        label: `${ev.title} (${ev.dateDisplay})`,
+      })),
+      indexable: true,
+      priority: '0.9',
+      changefreq: 'daily',
+      lastmod: TODAY_ISO,
+    };
+  }
+
+  if (parts[0] === 'events' && parts[1]) {
+    const ev: EventItem | undefined = EVENTS.find((x) => x.slug === parts[1]);
+    if (ev) {
+      const canonicalPath = getEventPath(ev);
+      const canonicalUrl = makeAbsoluteUrl(origin, canonicalPath);
+      const upcoming = isEventUpcoming(ev);
+      const safeImg = getCategoryEditorialBanner(
+        ev.category === 'Art Exhibition' || ev.category === 'Workshop'
+          ? 'creative-experiments'
+          : 'experiences'
+      );
+      const hasPhoto = Boolean(ev.hasVerifiedPhoto && ev.image);
+      const eventSchema: Record<string, unknown> = {
+        '@type': 'Event',
+        name: ev.title,
+        description: ev.metaDescription,
+        url: canonicalUrl,
+        ...(hasPhoto ? { image: [ev.image] } : {}),
+        startDate: ev.startDate,
+        endDate: ev.endDate,
+        eventStatus: upcoming
+          ? 'https://schema.org/EventScheduled'
+          : 'https://schema.org/EventCompleted',
+        eventAttendanceMode: ev.isOnline
+          ? 'https://schema.org/OnlineEventAttendanceMode'
+          : 'https://schema.org/OfflineEventAttendanceMode',
+        location: ev.isOnline
+          ? { '@type': 'VirtualLocation', url: ev.officialUrl }
+          : {
+              '@type': 'Place',
+              name: ev.venueName,
+              address: {
+                '@type': 'PostalAddress',
+                streetAddress: ev.address,
+                addressLocality: ev.city,
+                addressRegion: ev.state,
+                addressCountry: ev.country,
+              },
+              ...(ev.lat != null && ev.lng != null
+                ? {
+                    geo: {
+                      '@type': 'GeoCoordinates',
+                      latitude: ev.lat,
+                      longitude: ev.lng,
+                    },
+                  }
+                : {}),
+            },
+        organizer: {
+          '@type': 'Organization',
+          name: ev.organizerName,
+          url: ev.officialUrl,
+        },
+      };
+      if (ev.budgetTier === 'free') {
+        eventSchema.isAccessibleForFree = true;
+        eventSchema.offers = {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: ev.currency,
+          url: ev.ticketUrl || ev.officialUrl,
+          availability: upcoming
+            ? 'https://schema.org/InStock'
+            : 'https://schema.org/SoldOut',
+        };
+      } else if (ev.ticketUrl) {
+        eventSchema.offers = {
+          '@type': 'Offer',
+          priceCurrency: ev.currency,
+          url: ev.ticketUrl,
+          availability: upcoming
+            ? 'https://schema.org/InStock'
+            : 'https://schema.org/SoldOut',
+        };
+      }
+
+      const cityLink =
+        !ev.isOnline &&
+        LOCATIONS[ev.country]?.states[ev.state]?.cities.some((c) => c.name === ev.city)
+          ? [{ href: getCityPath(ev.country, ev.state, ev.city), label: `More in ${ev.city}` }]
+          : [];
+
+      return {
+        path: canonicalPath,
+        canonicalPath,
+        canonicalUrl,
+        title: formatTitle(ev.seoTitle),
+        description: formatDescription(ev.metaDescription),
+        keywords: Array.from(
+          new Set([
+            ev.title,
+            ev.category.toLowerCase(),
+            `${ev.city} events`,
+            `${ev.state} festivals`,
+            ...ev.tags,
+          ])
+        ),
+        robots: 'index, follow, max-image-preview:large, max-snippet:-1',
+        ogType: 'article',
+        ogImage: hasPhoto ? ev.image : safeImg.image,
+        ogImageAlt: hasPhoto ? ev.imageAlt : safeImg.alt,
+        schema: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            webSiteRef,
+            makeBreadcrumbs(origin, [
+              { name: 'Home', path: '/' },
+              { name: 'Events', path: '/events' },
+              { name: ev.title, path: canonicalPath },
+            ]),
+            eventSchema,
+          ],
+        },
+        staticH1: ev.title,
+        staticSummary: `${ev.shortIntro} ${ev.description}`,
+        staticFacts: [
+          `Dates: ${ev.dateDisplay} (${upcoming ? 'Upcoming / Live' : 'Past Event Archive'})`,
+          `Timings: ${ev.timeDisplay}`,
+          `Venue: ${ev.venueName}`,
+          `Address: ${ev.address}`,
+          `Organiser: ${ev.organizerName}`,
+          `Admission: ${ev.priceInfo}`,
+          `Verification: ${ev.verificationStatus} (Checked ${ev.lastVerified})`,
+        ],
+        staticLinks: [
+          { href: '/events', label: 'All Events & Festivals' },
+          ...cityLink,
+        ],
+        indexable: true,
+        priority: upcoming ? '0.8' : '0.5',
+        changefreq: upcoming ? 'weekly' : 'monthly',
+        lastmod: ev.lastVerified || TODAY_ISO,
       };
     }
   }
@@ -980,8 +1218,8 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
         ],
         robots: 'index, follow, max-image-preview:large, max-snippet:-1',
         ogType: 'website',
-        ogImage: members[0]?.image || DEFAULT_OG_IMAGE,
-        ogImageAlt: members[0]?.imageAlt || DEFAULT_OG_IMAGE_ALT,
+        ogImage: getSafeDiscoveryImage(members[0]).image,
+        ogImageAlt: getSafeDiscoveryImage(members[0]).alt,
         schema: {
           '@context': 'https://schema.org',
           '@graph': [
@@ -997,7 +1235,7 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
               description,
               url: makeAbsoluteUrl(origin, canonicalPath),
               inLanguage: 'en',
-              image: members[0]?.image || DEFAULT_OG_IMAGE,
+              image: getSafeDiscoveryImage(members[0]).image,
               mainEntity: {
                 '@type': 'ItemList',
                 numberOfItems: members.length,
@@ -1342,8 +1580,8 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
         ],
         robots: 'index, follow, max-image-preview:large, max-snippet:-1',
         ogType: 'website',
-        ogImage: items[0]?.image || CATEGORIES[1].image,
-        ogImageAlt: items[0]?.imageAlt || CATEGORIES[1].imageAlt,
+        ogImage: getSafeDiscoveryImage(items[0]).image,
+        ogImageAlt: getSafeDiscoveryImage(items[0]).alt,
         schema: {
           '@context': 'https://schema.org',
           '@graph': [
@@ -1428,8 +1666,8 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
           ],
           robots: 'index, follow, max-image-preview:large, max-snippet:-1',
           ogType: 'website',
-          ogImage: items[0]?.image || trips[0]?.image || CATEGORIES[1].image,
-          ogImageAlt: items[0]?.imageAlt || trips[0]?.imageAlt || CATEGORIES[1].imageAlt,
+          ogImage: getSafeDiscoveryImage(items[0]).image,
+          ogImageAlt: getSafeDiscoveryImage(items[0]).alt,
           schema: {
             '@context': 'https://schema.org',
             '@graph': [
@@ -1526,9 +1764,8 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
             ],
             robots: 'index, follow, max-image-preview:large, max-snippet:-1',
             ogType: 'website',
-            ogImage: cityDiscoveries[0]?.image || cityTrips[0]?.image || CATEGORIES[1].image,
-            ogImageAlt:
-              cityDiscoveries[0]?.imageAlt || cityTrips[0]?.imageAlt || CATEGORIES[1].imageAlt,
+            ogImage: getSafeDiscoveryImage(cityDiscoveries[0]).image,
+            ogImageAlt: getSafeDiscoveryImage(cityDiscoveries[0]).alt,
             schema: {
               '@context': 'https://schema.org',
               '@graph': [
@@ -1616,6 +1853,8 @@ export function getAllIndexablePaths(): string[] {
     '/discover',
     ...CATEGORIES.map((c) => c.route),
     ...DISCOVERIES.map((d) => getDiscoveryPath(d)),
+    '/events',
+    ...EVENTS.map((ev) => getEventPath(ev)),
     '/trips',
     '/trips/group-trips',
     '/trips/weekend-getaways',

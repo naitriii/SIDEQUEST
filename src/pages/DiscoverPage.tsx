@@ -99,7 +99,7 @@ export function DiscoverPage({
               / <span className="text-near-black">Discover</span>
             </nav>
             <span className="font-label text-label-sm uppercase text-deep-burgundy">
-              Curated Index · 25 Entries
+              Verified Index · {DISCOVERIES.length} Entries
             </span>
             <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-near-black mt-1 mb-gutter-sm">
               Discover Beyond Routine
@@ -187,6 +187,7 @@ export function DiscoverPage({
                   <option value="under-500">Under ₹500</option>
                   <option value="500-1000">₹500–₹1,000</option>
                   <option value="1000-2500">₹1,000–₹2,500</option>
+                  <option value="2500-plus">₹2,500+ / Multi-day</option>
                 </select>
               </div>
 
@@ -233,6 +234,48 @@ export function DiscoverPage({
                       {v}
                     </option>
                   ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="f-duration"
+                  className="block font-label text-label-sm uppercase text-olive-ink mb-1"
+                >
+                  Duration
+                </label>
+                <select
+                  id="f-duration"
+                  value={filters.duration}
+                  onChange={(e) => onUpdateFilter('duration', e.target.value)}
+                  className="w-full border border-soft-warm-grey bg-light-surface font-body text-body-sm px-2.5 py-2 focus:border-near-black focus:outline-none"
+                >
+                  <option value="all">Any Duration</option>
+                  <option value="1-2">1–2 Hours</option>
+                  <option value="half">Half Day</option>
+                  <option value="full">Full Day</option>
+                  <option value="weekend">Weekend / Multi-day</option>
+                  <option value="any">Flexible / Online</option>
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="f-setting"
+                  className="block font-label text-label-sm uppercase text-olive-ink mb-1"
+                >
+                  Setting
+                </label>
+                <select
+                  id="f-setting"
+                  value={filters.indoorOutdoor}
+                  onChange={(e) => onUpdateFilter('indoorOutdoor', e.target.value)}
+                  className="w-full border border-soft-warm-grey bg-light-surface font-body text-body-sm px-2.5 py-2 focus:border-near-black focus:outline-none"
+                >
+                  <option value="all">Indoor &amp; Outdoor</option>
+                  <option value="indoor">Indoor</option>
+                  <option value="outdoor">Outdoor</option>
+                  <option value="both">Indoor &amp; Outdoor Mix</option>
                 </select>
               </div>
 

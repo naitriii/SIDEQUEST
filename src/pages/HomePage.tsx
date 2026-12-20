@@ -3,6 +3,8 @@ import { DiscoveryCard, TripCard } from '../components/Cards';
 import { CuriosityCompass } from '../components/CuriosityCompass';
 import { SidequestGenerator } from '../components/SidequestGenerator';
 import { CATEGORIES, COLLECTIONS, DISCOVERIES, JOURNAL, TRIPS } from '../data/content';
+import { getUpcomingEvents } from '../data/events';
+import { EventCard } from './EventsPages';
 import type { CompassMood, GeneratorState, SavedItemType, UserLocation } from '../types';
 import { slugify } from '../utils/geo';
 
@@ -47,11 +49,17 @@ export function HomePage({
     location.city
   )}`;
 
-  let localItems = location.isGlobal
-    ? DISCOVERIES.slice(0, 4)
+  const exactLocalItems = location.isGlobal
+    ? []
     : DISCOVERIES.filter((d) => d.city === location.city);
 
-  if (localItems.length < 4) {
+  let localItems = location.isGlobal
+    ? DISCOVERIES.slice(0, 4)
+    : exactLocalItems.slice(0, 4);
+
+  let isFallbackLocal = false;
+  if (!location.isGlobal && localItems.length < 4) {
+    isFallbackLocal = true;
     const extra = DISCOVERIES.filter(
       (d) =>
         !localItems.includes(d) &&
@@ -59,6 +67,19 @@ export function HomePage({
     );
     localItems = localItems.concat(extra).slice(0, 4);
   }
+
+  const allUpcomingEvents = getUpcomingEvents();
+  const cityUpcomingEvents = location.isGlobal
+    ? []
+    : allUpcomingEvents.filter((e) => e.city === location.city);
+  const homeEvents = (
+    cityUpcomingEvents.length > 0
+      ? [
+          ...cityUpcomingEvents,
+          ...allUpcomingEvents.filter((e) => e.city !== location.city),
+        ]
+      : allUpcomingEvents
+  ).slice(0, 3);
 
   const homeTrips = TRIPS.slice(0, 3);
 
@@ -104,7 +125,7 @@ export function HomePage({
                 href="/discover"
                 className="px-gutter-lg py-2.5 border border-near-black font-label text-label-sm uppercase tracking-widest text-near-black hover:bg-near-black hover:text-warm-ivory transition-colors duration-state-change whitespace-nowrap"
               >
-                Full Archive (25)
+                Full Archive ({DISCOVERIES.length})
               </a>
               {!location.isGlobal && (
                 <a
@@ -132,10 +153,18 @@ export function HomePage({
           <div className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-lg">
             <div>
               <span className="font-label text-label-sm uppercase text-deep-burgundy">
-                {location.isGlobal ? 'Global Highlights' : `Curated Near ${location.city}`}
+                {location.isGlobal
+                  ? 'Global Highlights'
+                  : exactLocalItems.length >= 4
+                    ? `In ${location.city}`
+                    : exactLocalItems.length > 0
+                      ? `${location.city}, ${location.state} & Nearby`
+                      : `Across ${location.country} & Online`}
               </span>
               <h2 className="font-headline text-headline-lg text-near-black mt-1">
-                Four Ready-to-Try Quests
+                {isFallbackLocal && exactLocalItems.length === 0
+                  ? 'Featured Real Discoveries'
+                  : 'Four Ready-to-Try Quests'}
               </h2>
             </div>
             <a
@@ -219,6 +248,42 @@ export function HomePage({
         onNextMicroQuest={onNextMicroQuest}
       />
 
+      {/* D2. UPCOMING REAL EVENTS & FESTIVALS */}
+      {homeEvents.length > 0 && (
+        <section className="bg-light-surface-container/40 py-section-sm border-b border-soft-warm-grey">
+          <div className="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin">
+            <div className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-lg">
+              <div>
+                <span className="font-label text-label-sm uppercase text-deep-burgundy">
+                  {cityUpcomingEvents.length > 0
+                    ? `Upcoming in ${location.city} & Across India`
+                    : 'Upcoming Across India'}
+                </span>
+                <h2 className="font-headline text-headline-lg text-near-black mt-1">
+                  Real Festivals &amp; Events
+                </h2>
+              </div>
+              <a
+                href="/events"
+                className="font-label text-label-sm uppercase text-deep-burgundy underline underline-offset-4 whitespace-nowrap"
+              >
+                All Events ({allUpcomingEvents.length} Upcoming) →
+              </a>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+              {homeEvents.map((ev) => (
+                <EventCard
+                  key={ev.id}
+                  event={ev}
+                  saved={isSaved('event', ev.id)}
+                  onToggleSave={onToggleSave}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* E. TRIPS + COLLECTIONS & JOURNAL MATRIX */}
       <section className="bg-light-surface py-section-sm lg:py-section-lg border-b border-soft-warm-grey">
         <div className="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin">
@@ -261,7 +326,7 @@ export function HomePage({
                   href="/collections"
                   className="font-label text-label-sm uppercase text-deep-burgundy underline underline-offset-4"
                 >
-                  All 10 →
+                  All {COLLECTIONS.length} →
                 </a>
               </div>
               <div className="divide-y divide-soft-warm-grey border-t border-soft-warm-grey">

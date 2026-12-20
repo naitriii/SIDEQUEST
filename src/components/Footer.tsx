@@ -48,6 +48,9 @@ export function Footer() {
             <a href="/discover" className="font-body text-body-sm text-warm-ivory hover:underline">
               Activity Discovery
             </a>
+            <a href="/events" className="font-body text-body-sm text-warm-ivory hover:underline">
+              Events &amp; Festivals
+            </a>
             <a href="/trips" className="font-body text-body-sm text-warm-ivory hover:underline">
               Trips &amp; Organised Travel
             </a>

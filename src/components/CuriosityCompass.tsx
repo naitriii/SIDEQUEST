@@ -106,6 +106,10 @@ export function CuriosityCompass({
                   src={pick.image}
                   alt={pick.imageAlt}
                   className="w-full h-full min-h-[220px] object-cover"
+                  plateKicker={cat ? `${cat.num} · ${cat.name}` : pick.category}
+                  plateTitle={pick.title}
+                  plateLocation={pick.isOnline ? 'Online · Global' : `${pick.city}, ${pick.country}`}
+                  plateStatus={pick.verificationStatus}
                 />
               </div>
               <div className="md:col-span-7 p-gutter-lg flex flex-col justify-between gap-gutter-md">

@@ -1,6 +1,7 @@
 import { ArchivalImage } from '../components/ArchivalImage';
 import { DiscoveryCard } from '../components/Cards';
 import { CATEGORIES, COLLECTIONS, DISCOVERIES, JOURNAL, TRIPS } from '../data/content';
+import { getEventsForCity, getEventsForVenue } from '../data/events';
 import { LOCATIONS } from '../data/locations';
 import type { SavedItemType } from '../types';
 import {
@@ -11,6 +12,7 @@ import {
   getStatePath,
   getTripPath,
 } from '../utils/seo';
+import { EventCard } from './EventsPages';
 
 interface DiscoveryDetailPageProps {
   slug: string;
@@ -91,6 +93,10 @@ export function DiscoveryDetailPage({
                 alt={d.imageAlt}
                 className="w-full h-full object-cover"
                 loading="eager"
+                plateKicker={cat ? `${cat.num} · ${cat.name}` : d.category}
+                plateTitle={d.title}
+                plateLocation={d.isOnline ? 'Online · Global' : `${d.city}, ${d.state}`}
+                plateStatus={d.verificationStatus}
               />
             </div>
           </div>
@@ -99,6 +105,7 @@ export function DiscoveryDetailPage({
               <div className="flex flex-wrap items-center justify-between gap-2 mb-gutter-sm">
                 <span className="font-label text-label-sm uppercase text-deep-burgundy">
                   {cat ? `${cat.num} · ${cat.name}` : d.category}
+                  {d.subcategory ? ` · ${d.subcategory}` : ''}
                 </span>
                 <span className="font-label text-label-sm uppercase text-olive-ink border border-soft-warm-grey px-2 py-0.5">
                   {d.verificationStatus}
@@ -199,6 +206,27 @@ export function DiscoveryDetailPage({
               </p>
             </div>
 
+            {d.availableActivities && d.availableActivities.length > 0 && (
+              <div>
+                <h2 className="font-headline text-headline-md text-near-black mb-2">
+                  Activities &amp; Highlights
+                </h2>
+                <ul className="list-disc pl-5 space-y-1.5 font-body text-body-md text-light-on-surface-variant">
+                  {d.availableActivities.map((act) => (
+                    <li key={act}>{act}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {d.organizerNote && (
+              <div className="border-l-2 border-deep-burgundy bg-ivory-elevated px-gutter-md py-gutter-sm">
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  <strong className="text-near-black">Note:</strong> {d.organizerNote}
+                </p>
+              </div>
+            )}
+
             {d.faq && d.faq.length > 0 && (
               <div className="pt-gutter-lg border-t border-soft-warm-grey">
                 <h2 className="font-headline text-headline-md text-near-black mb-gutter-md">
@@ -224,6 +252,22 @@ export function DiscoveryDetailPage({
               <h3 className="font-label text-label-sm uppercase text-deep-burgundy">
                 Practical Information
               </h3>
+              {d.address && (
+                <div>
+                  <span className="block font-label text-label-sm uppercase text-olive-ink">
+                    Address
+                  </span>
+                  <p className="font-body text-body-sm text-near-black">{d.address}</p>
+                </div>
+              )}
+              {d.openingHours && (
+                <div>
+                  <span className="block font-label text-label-sm uppercase text-olive-ink">
+                    Opening Hours
+                  </span>
+                  <p className="font-body text-body-sm text-near-black">{d.openingHours}</p>
+                </div>
+              )}
               <div>
                 <span className="block font-label text-label-sm uppercase text-olive-ink">
                   Best Time
@@ -250,27 +294,84 @@ export function DiscoveryDetailPage({
               </div>
               <div>
                 <span className="block font-label text-label-sm uppercase text-olive-ink">
-                  Source / Provider
+                  Organiser / Provider
                 </span>
-                {d.provider.startsWith('https://') ? (
+                {d.officialWebsite ? (
+                  <a
+                    href={d.officialWebsite}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-body text-body-sm text-deep-burgundy underline underline-offset-2"
+                  >
+                    {d.provider} ↗
+                  </a>
+                ) : d.provider.startsWith('https://') ? (
                   <a
                     href={d.provider}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="font-body text-body-sm text-deep-burgundy underline underline-offset-2 break-all"
                   >
-                    {d.provider}
+                    {d.provider} ↗
                   </a>
                 ) : (
                   <p className="font-body text-body-sm text-near-black">{d.provider}</p>
                 )}
               </div>
+              {d.contactInfo && (
+                <div>
+                  <span className="block font-label text-label-sm uppercase text-olive-ink">
+                    Contact
+                  </span>
+                  <p className="font-body text-body-sm text-near-black">{d.contactInfo}</p>
+                </div>
+              )}
+              {d.socialUrl && (
+                <div>
+                  <span className="block font-label text-label-sm uppercase text-olive-ink">
+                    Official Social
+                  </span>
+                  <a
+                    href={d.socialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-body text-body-sm text-deep-burgundy underline underline-offset-2 break-all"
+                  >
+                    {d.socialUrl} ↗
+                  </a>
+                </div>
+              )}
+              {d.sourceUrls && d.sourceUrls.length > 0 && (
+                <div>
+                  <span className="block font-label text-label-sm uppercase text-olive-ink mb-1">
+                    Verification Sources
+                  </span>
+                  <ul className="space-y-1">
+                    {d.sourceUrls.map((url) => (
+                      <li key={url}>
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-body text-body-sm text-deep-burgundy underline underline-offset-2 break-all"
+                        >
+                          {url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')} ↗
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <div className="pt-gutter-sm border-t border-soft-warm-grey">
                 <span className="block font-label text-label-sm uppercase text-olive-ink">
                   Verification
                 </span>
                 <p className="font-body text-body-sm text-near-black">
                   {d.verificationStatus} · Checked {d.lastChecked}
+                </p>
+                <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
+                  Independent editorial listing. Confirm hours, fees, and slots directly with the
+                  venue or organiser before visiting.
                 </p>
               </div>
             </div>
@@ -325,6 +426,48 @@ export function DiscoveryDetailPage({
             </div>
           </aside>
         </div>
+
+        {/* Linked Venue Events & City Events */}
+        {(() => {
+          const venueEvents = getEventsForVenue(d.id);
+          const cityEvents = !d.isOnline
+            ? getEventsForCity(d.city, true).filter(
+                (ev) => !venueEvents.some((ve) => ve.id === ev.id)
+              )
+            : [];
+          const shownEvents = [...venueEvents, ...cityEvents].slice(0, 3);
+          if (shownEvents.length === 0) return null;
+          return (
+            <div className="pt-section-sm border-t border-soft-warm-grey">
+              <div className="flex flex-wrap items-end justify-between gap-gutter-md mb-gutter-lg">
+                <div>
+                  <span className="font-label text-label-sm uppercase text-deep-burgundy">
+                    {venueEvents.length > 0 ? 'Events Connected to This Venue' : `Upcoming in ${d.city}`}
+                  </span>
+                  <h2 className="font-headline text-headline-lg text-near-black mt-1">
+                    {venueEvents.length > 0 ? 'Events & Editions' : `Festivals & Events in ${d.city}`}
+                  </h2>
+                </div>
+                <a
+                  href="/events"
+                  className="font-label text-label-sm uppercase text-deep-burgundy underline underline-offset-4 whitespace-nowrap"
+                >
+                  All Events →
+                </a>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+                {shownEvents.map((ev) => (
+                  <EventCard
+                    key={ev.id}
+                    event={ev}
+                    saved={isSaved('event', ev.id)}
+                    onToggleSave={onToggleSave}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {related.length > 0 && (
           <div className="pt-section-sm border-t border-soft-warm-grey">

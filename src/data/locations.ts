@@ -65,6 +65,12 @@ export const LOCATIONS: LocationsMap = {
             lng: 73.312,
             intro: 'Konkan cliffs, tidal rock carvings, and quiet fishing harbours.',
           },
+          {
+            name: 'Satara',
+            lat: 17.6805,
+            lng: 74.0183,
+            intro: 'Gateway to the UNESCO-listed Kaas volcanic plateau and quiet Koyna backwaters.',
+          },
         ],
       },
       Karnataka: {
@@ -105,6 +111,12 @@ export const LOCATIONS: LocationsMap = {
             lat: 13.3161,
             lng: 75.772,
             intro: 'High-altitude coffee hills and quiet forest homestays.',
+          },
+          {
+            name: 'Mulki',
+            lat: 13.0913,
+            lng: 74.7945,
+            intro: 'Coastal river mouth town known for Shambhavi backwaters and surf culture.',
           },
         ],
       },
@@ -185,6 +197,12 @@ export const LOCATIONS: LocationsMap = {
             lat: 32.2461,
             lng: 78.0349,
             intro: 'High-altitude cold desert monasteries, fossil villages, and clear night skies.',
+          },
+          {
+            name: 'Palampur',
+            lat: 32.1109,
+            lng: 76.5363,
+            intro: 'Kangra Valley tea gardens and the historic pottery settlement of Andretta.',
           },
         ],
       },
@@ -348,6 +366,12 @@ export const LOCATIONS: LocationsMap = {
             lng: 76.9558,
             intro: 'Handloom weaving clusters and Western Ghats foothills.',
           },
+          {
+            name: 'Auroville',
+            lat: 12.007,
+            lng: 79.8107,
+            intro: 'Experimental township featuring acoustic research gardens, crafts, and forest trails.',
+          },
         ],
       },
       'West Bengal': {
@@ -410,8 +434,19 @@ export const LOCATIONS: LocationsMap = {
       Sikkim: { cities: [{ name: 'Gangtok', lat: 27.3314, lng: 88.6138 }] },
       Gujarat: {
         cities: [
-          { name: 'Ahmedabad', lat: 23.0225, lng: 72.5714 },
+          {
+            name: 'Ahmedabad',
+            lat: 23.0225,
+            lng: 72.5714,
+            intro: 'Old-city pol architecture, participatory museums, and independent textile archives.',
+          },
           { name: 'Bhuj', lat: 23.242, lng: 69.6669 },
+          {
+            name: 'Dhordo',
+            lat: 23.8165,
+            lng: 69.5146,
+            intro: 'Edge of the Great Rann of Kutch salt desert and seasonal home of Rann Utsav.',
+          },
         ],
       },
       'Uttar Pradesh': {
@@ -426,7 +461,17 @@ export const LOCATIONS: LocationsMap = {
           { name: 'Pachmarhi', lat: 22.4674, lng: 78.4346 },
         ],
       },
-      Ladakh: { cities: [{ name: 'Leh', lat: 34.1526, lng: 77.5771 }] },
+      Ladakh: {
+        cities: [
+          { name: 'Leh', lat: 34.1526, lng: 77.5771 },
+          {
+            name: 'Hanle',
+            lat: 32.7805,
+            lng: 78.9839,
+            intro: 'India’s first designated dark sky reserve surrounding the high-altitude observatory.',
+          },
+        ],
+      },
       Assam: {
         cities: [
           { name: 'Guwahati', lat: 26.1445, lng: 91.7362 },
@@ -439,10 +484,54 @@ export const LOCATIONS: LocationsMap = {
           { name: 'Puri', lat: 19.8135, lng: 85.8312 },
         ],
       },
-      Telangana: { cities: [{ name: 'Hyderabad', lat: 17.385, lng: 78.4867 }] },
-      'Andhra Pradesh': { cities: [{ name: 'Visakhapatnam', lat: 17.6868, lng: 83.2185 }] },
+      Telangana: {
+        cities: [
+          {
+            name: 'Hyderabad',
+            lat: 17.385,
+            lng: 78.4867,
+            intro: 'Open cultural spaces, Deccan heritage lanes, and annual literary gatherings.',
+          },
+        ],
+      },
+      'Andhra Pradesh': {
+        cities: [
+          { name: 'Visakhapatnam', lat: 17.6868, lng: 83.2185 },
+          {
+            name: 'Bangarupalem',
+            lat: 13.1955,
+            lng: 78.8981,
+            intro: 'Rural orchard region in Chittoor district home to residential slow pottery.',
+          },
+        ],
+      },
       Punjab: { cities: [{ name: 'Amritsar', lat: 31.634, lng: 74.8723 }] },
-      Haryana: { cities: [{ name: 'Gurugram', lat: 28.4595, lng: 77.0266 }] },
+      Haryana: {
+        cities: [
+          {
+            name: 'Gurugram',
+            lat: 28.4595,
+            lng: 77.0266,
+            intro: 'Home to Museo Camera and independent contemporary arts venues.',
+          },
+          {
+            name: 'Faridabad',
+            lat: 28.4089,
+            lng: 77.3178,
+            intro: 'Host city of the annual Surajkund International Crafts Mela.',
+          },
+        ],
+      },
+      Chandigarh: {
+        cities: [
+          {
+            name: 'Chandigarh',
+            lat: 30.7333,
+            lng: 76.7794,
+            intro: 'Modernist civic planning paired with Nek Chand’s reclaimed sculpture gardens.',
+          },
+        ],
+      },
       Bihar: { cities: [{ name: 'Patna', lat: 25.5941, lng: 85.1376 }] },
       Jharkhand: { cities: [{ name: 'Ranchi', lat: 23.3441, lng: 85.3096 }] },
       Chhattisgarh: { cities: [{ name: 'Raipur', lat: 21.2514, lng: 81.6296 }] },
@@ -564,6 +653,16 @@ export const LOCATIONS: LocationsMap = {
             lat: 38.7223,
             lng: -9.1393,
             intro: 'Tile-restoration workshops, hilltop miradouros, and century-old glove shops.',
+          },
+        ],
+      },
+      Norte: {
+        cities: [
+          {
+            name: 'Porto',
+            lat: 41.1579,
+            lng: -8.6291,
+            intro: 'Historic Neo-Gothic bookshops, azulejo-tiled stations, and Douro riverfront walks.',
           },
         ],
       },

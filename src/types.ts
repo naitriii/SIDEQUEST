@@ -46,16 +46,24 @@ export interface FaqItem {
   a: string;
 }
 
+export type VerificationStatus =
+  | 'Verified'
+  | 'Estimated'
+  | 'Unverified'
+  | 'Past Event';
+
 export interface Discovery {
   id: string;
   title: string;
   slug: string;
   category: CategoryId;
+  subcategory?: string;
   shortIntro: string;
   description: string;
   whyInteresting: string;
   whatToExpect: string;
   howToExperience: string;
+  address?: string;
   country: string;
   state: string;
   city: string;
@@ -72,8 +80,15 @@ export interface Discovery {
   accessibility: string;
   materials: string;
   bestTime: string;
+  openingHours?: string;
   provider: string;
+  officialWebsite?: string;
+  socialUrl?: string;
+  contactInfo?: string;
+  availableActivities?: string[];
   bookingInfo: string;
+  organizerNote?: string;
+  sourceUrls?: string[];
   tags: string[];
   indoorOutdoor: string;
   companions: string[];
@@ -85,8 +100,50 @@ export interface Discovery {
   metaDescription: string;
   image: string;
   imageAlt: string;
-  verificationStatus: string;
+  hasVerifiedPhoto?: boolean;
+  photoCredit?: string;
+  verificationStatus: VerificationStatus;
   lastChecked: string;
+}
+
+export interface EventItem {
+  id: string;
+  title: string;
+  slug: string;
+  category: string;
+  organizerName: string;
+  venueName: string;
+  venueDiscoveryId?: string;
+  shortIntro: string;
+  description: string;
+  address: string;
+  city: string;
+  state: string;
+  country: string;
+  lat: number | null;
+  lng: number | null;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  dateDisplay: string;
+  timeDisplay: string;
+  officialUrl: string;
+  ticketUrl?: string;
+  priceInfo: string;
+  budgetTier: string;
+  currency: string;
+  isOnline: boolean;
+  indoorOutdoor: string;
+  durationBucket: string;
+  tags: string[];
+  sourceUrls: string[];
+  verificationStatus: VerificationStatus;
+  lastVerified: string;
+  availabilityNote: string;
+  image: string;
+  imageAlt: string;
+  hasVerifiedPhoto: boolean;
+  seoTitle: string;
+  metaDescription: string;
 }
 
 export interface ItineraryStep {
@@ -175,7 +232,7 @@ export interface MicroQuest {
   prompt: string;
 }
 
-export type SavedItemType = 'discovery' | 'trip' | 'collection' | 'journal';
+export type SavedItemType = 'discovery' | 'event' | 'trip' | 'collection' | 'journal';
 
 export interface SavedItem {
   type: SavedItemType;

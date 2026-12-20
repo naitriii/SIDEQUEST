@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CATEGORIES, COLLECTIONS, DISCOVERIES, JOURNAL, TRIPS } from '../src/data/content';
+import { EVENTS, getPastEvents, getUpcomingEvents, isEventUpcoming, TODAY_ISO } from '../src/data/events';
 import { LOCATIONS } from '../src/data/locations';
 import {
   DEFAULT_LASTMOD,
@@ -10,6 +11,7 @@ import {
   getCollectionPath,
   getCountryPath,
   getDiscoveryPath,
+  getEventPath,
   getJournalPath,
   getStatePath,
   getTripPath,
@@ -107,16 +109,25 @@ function renderStaticFallback(seo: PageSEO): string {
             )
             .join('')}</dl></section>`
         : '';
+    const realFigure =
+      discovery.hasVerifiedPhoto && discovery.image
+        ? `\n          <figure><img src="${escapeHtml(discovery.image)}" alt="${escapeHtml(discovery.imageAlt)}" /></figure>`
+        : '';
+    const addrItem = discovery.address ? `<li>Address: ${escapeHtml(discovery.address)}</li>` : '';
+    const hrsItem = discovery.openingHours ? `<li>Hours: ${escapeHtml(discovery.openingHours)}</li>` : '';
+    const webItem = discovery.officialWebsite
+      ? `<li>Website: <a href="${escapeHtml(discovery.officialWebsite)}">${escapeHtml(discovery.officialWebsite)}</a></li>`
+      : '';
     return `<div id="root"><main>
         <article>
           <nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="${escapeHtml(cat?.route || '/discover')}">${escapeHtml(cat?.name || discovery.category)}</a> / <span>${escapeHtml(discovery.title)}</span></nav>
           <h1>${escapeHtml(discovery.title)}</h1>
-          <p>${escapeHtml(discovery.shortIntro)}</p>${heroFigure}
+          <p>${escapeHtml(discovery.shortIntro)}</p>${realFigure}
           <section><h2>What It Is</h2><p>${escapeHtml(discovery.description)}</p></section>
           <section><h2>Why It Is Interesting</h2><p>${escapeHtml(discovery.whyInteresting)}</p></section>
           <section><h2>What To Expect</h2><p>${escapeHtml(discovery.whatToExpect)}</p></section>
           <section><h2>How To Experience It</h2><p>${escapeHtml(discovery.howToExperience)}</p></section>
-          <section><h2>Practical Details</h2><ul><li>Location: ${escapeHtml(loc)}</li><li>Time Required: ${escapeHtml(discovery.timeRequired)}</li><li>Budget: ${escapeHtml(discovery.budgetRange)}</li><li>Difficulty: ${escapeHtml(discovery.difficulty)}</li><li>Best Time: ${escapeHtml(discovery.bestTime)}</li><li>Provider: ${escapeHtml(discovery.provider)}</li><li>Verification: ${escapeHtml(discovery.verificationStatus)} (Checked ${escapeHtml(discovery.lastChecked)})</li></ul></section>${faqHtml}${navHtml}
+          <section><h2>Practical Details</h2><ul><li>Location: ${escapeHtml(loc)}</li>${addrItem}${hrsItem}<li>Time Required: ${escapeHtml(discovery.timeRequired)}</li><li>Budget: ${escapeHtml(discovery.budgetRange)}</li><li>Difficulty: ${escapeHtml(discovery.difficulty)}</li><li>Best Time: ${escapeHtml(discovery.bestTime)}</li><li>Provider: ${escapeHtml(discovery.provider)}</li>${webItem}<li>Verification: ${escapeHtml(discovery.verificationStatus)} (Checked ${escapeHtml(discovery.lastChecked)})</li></ul></section>${faqHtml}${navHtml}
         </article>
       </main></div>`;
   }
@@ -158,15 +169,41 @@ function renderStaticFallback(seo: PageSEO): string {
       .join('');
     const incHtml = trip.included.map((x) => `<li>${escapeHtml(x)}</li>`).join('');
     const excHtml = trip.excluded.map((x) => `<li>${escapeHtml(x)}</li>`).join('');
+    const tripFigure = trip.image
+      ? `\n          <figure><img src="${escapeHtml(trip.image)}" alt="${escapeHtml(trip.imageAlt)}" /></figure>`
+      : '';
     return `<div id="root"><main>
         <article>
           <nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/trips">Trips</a> / <span>${escapeHtml(trip.title)}</span></nav>
           <h1>${escapeHtml(trip.title)}</h1>
-          <p>${escapeHtml(trip.editorialNote)}</p>${heroFigure}
+          <p>${escapeHtml(trip.editorialNote)}</p>${tripFigure}
           <section><h2>Trip Snapshot</h2><ul><li>Destination: ${escapeHtml(trip.destination)}, ${escapeHtml(trip.state)}, ${escapeHtml(trip.country)}</li><li>Departure City: ${escapeHtml(trip.departureCity)}</li><li>Duration: ${trip.days} Days / ${trip.nights} Nights</li><li>Pricing: ${escapeHtml(trip.pricePerPerson)}</li><li>Organiser: ${escapeHtml(trip.organiserName)}</li><li>Verification: ${escapeHtml(trip.verificationStatus)} (Checked ${escapeHtml(trip.lastVerified)})</li></ul></section>
           <section><h2>Itinerary</h2><ol>${itinHtml}</ol></section>
           <section><h2>Included</h2><ul>${incHtml}</ul></section>
           <section><h2>Excluded</h2><ul>${excHtml}</ul></section>${navHtml}
+        </article>
+      </main></div>`;
+  }
+
+  // Event detail page — full verified schedule, address, and sources
+  const ev =
+    parts[0] === 'events' && parts[1]
+      ? EVENTS.find((x) => x.slug === parts[1])
+      : undefined;
+  if (ev) {
+    const upcoming = isEventUpcoming(ev);
+    const sourcesHtml = ev.sourceUrls
+      .map((u) => `<li><a href="${escapeHtml(u)}">${escapeHtml(u)}</a></li>`)
+      .join('');
+    return `<div id="root"><main>
+        <article>
+          <nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/events">Events</a> / <span>${escapeHtml(ev.title)}</span></nav>
+          <p>${escapeHtml(ev.category)} · ${upcoming ? 'Upcoming / Live' : 'Past Event Archive'} · ${escapeHtml(ev.verificationStatus)}</p>
+          <h1>${escapeHtml(ev.title)}</h1>
+          <p>${escapeHtml(ev.shortIntro)}</p>
+          <section><h2>Overview</h2><p>${escapeHtml(ev.description)}</p></section>
+          <section><h2>Event Details</h2><ul><li>Dates: ${escapeHtml(ev.dateDisplay)}</li><li>Timings: ${escapeHtml(ev.timeDisplay)}</li><li>Venue: ${escapeHtml(ev.venueName)}</li><li>Address: ${escapeHtml(ev.address)}</li><li>City: ${escapeHtml(ev.city)}, ${escapeHtml(ev.state)}, ${escapeHtml(ev.country)}</li><li>Organiser: ${escapeHtml(ev.organizerName)}</li><li>Admission: ${escapeHtml(ev.priceInfo)}</li><li>Official Website: <a href="${escapeHtml(ev.officialUrl)}">${escapeHtml(ev.officialUrl)}</a></li><li>Last Verified: ${escapeHtml(ev.lastVerified)}</li></ul></section>
+          <section><h2>Verification Sources</h2><ul>${sourcesHtml}</ul></section>${navHtml}
         </article>
       </main></div>`;
   }
@@ -441,23 +478,39 @@ function buildLlmsTxt(origin: string): string {
     ['Japan', 'Kanto', 'Tokyo'],
   ].map(([c, s, ci]) => `- [${ci}, ${c}](${fmt(getCityPath(c, s, ci))})`);
 
+  const upcomingEventLines = getUpcomingEvents().map(
+    (ev) =>
+      `- [${ev.title}](${fmt(getEventPath(ev))}): ${ev.dateDisplay} · ${ev.city}, ${ev.state} (${ev.verificationStatus}).`
+  );
+  const pastEventLines = getPastEvents().map(
+    (ev) =>
+      `- [${ev.title}](${fmt(getEventPath(ev))}): ${ev.dateDisplay} · ${ev.city}, ${ev.state} (Past Event Archive).`
+  );
+
   return `# ${SITE_NAME}
 
-> For the curious, not the conventional. ${SITE_NAME} is a curated discovery platform for unusual experiences, hidden places, interesting hobbies, creative activities, digital rabbit holes, weekend getaways, and unique travel ideas across India and worldwide.
+> For the curious, not the conventional. ${SITE_NAME} is a curated discovery platform for unusual experiences, real venues, festivals, interesting hobbies, creative activities, digital rabbit holes, and weekend travel ideas across India and worldwide.
 
 ## Editorial Policy
-Every entry states an explicit verification label (\`Verified\`, \`Estimated\`, \`Editorial suggestion\`, \`Independently suggested itinerary\`, or \`Organised package with dates not currently confirmed\`). ${SITE_NAME} never invents prices, ratings, or unconfirmed departure dates.
+Every entry states an explicit verification status (\`Verified\`, \`Estimated\`, \`Unverified\`, or \`Past Event\`). ${SITE_NAME} never invents venues, prices, ratings, or unconfirmed dates. Expired events are archived separately and never shown as upcoming (current cutoff: ${TODAY_ISO}).
 
 ## Five Discovery Worlds
 ${worldLines.join('\n')}
 
 ## Key Hubs
-- [Discover All 25 Entries](${fmt('/discover')})
+- [Discover All ${DISCOVERIES.length} Entries](${fmt('/discover')})
+- [Events & Festivals (${EVENTS.length} Listings)](${fmt('/events')})
 - [Trips & Weekend Getaways](${fmt('/trips')})
 - [Curated Collections](${fmt('/collections')})
 - [Editorial Journal](${fmt('/journal')})
 - [Locations Directory](${fmt('/locations')})
 - [About ${SITE_NAME}](${fmt('/about')})
+
+## Upcoming & Live Events
+${upcomingEventLines.join('\n')}
+
+## Past Events Archive
+${pastEventLines.join('\n')}
 
 ## Trips & Itineraries
 ${tripLines.join('\n')}
@@ -522,12 +575,30 @@ ${faqText ? `- FAQ:\n${faqText}` : ''}`;
     })
     .join('\n');
 
+  const eventBlocks = EVENTS.map((ev) => {
+    const statusLabel = isEventUpcoming(ev) ? 'Upcoming / Live' : 'Past Event Archive';
+    return `### ${ev.title} (${statusLabel})
+- URL: ${fmt(getEventPath(ev))}
+- Category: ${ev.category}
+- Dates: ${ev.dateDisplay} | Timings: ${ev.timeDisplay}
+- Venue: ${ev.venueName} — ${ev.address}
+- City: ${ev.city}, ${ev.state}, ${ev.country}
+- Organiser: ${ev.organizerName} (${ev.officialUrl})
+- Admission: ${ev.priceInfo}
+- Verification: ${ev.verificationStatus} (Checked ${ev.lastVerified})
+- Summary: ${ev.shortIntro}
+- Details: ${ev.description}`;
+  }).join('\n\n');
+
   return `# ${SITE_NAME} — Full Curated Archive
 
-> Complete plain-text reference of SIDEQUEST's 25 discoveries, 4 trips, 10 collections, 3 journal essays, and location directory. Last updated ${DEFAULT_LASTMOD}.
+> Complete plain-text reference of SIDEQUEST's ${DISCOVERIES.length} real discoveries, ${EVENTS.length} events/festivals, ${TRIPS.length} trips, ${COLLECTIONS.length} collections, ${JOURNAL.length} journal essays, and location directory. Last updated ${DEFAULT_LASTMOD}.
 
-## All 25 Discoveries
+## All ${DISCOVERIES.length} Discoveries
 ${discoveryBlocks}
+
+## Events & Festivals (${getUpcomingEvents().length} Upcoming / Live, ${getPastEvents().length} Past Archive)
+${eventBlocks}
 
 ## All Trips & Weekend Itineraries
 ${tripBlocks}

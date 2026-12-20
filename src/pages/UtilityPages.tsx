@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { DiscoveryCard, TripCard } from '../components/Cards';
 import { CATEGORIES, COLLECTIONS, DISCOVERIES, JOURNAL, TRIPS } from '../data/content';
+import { EVENTS, getEventPath, getEventsForCity, isEventUpcoming } from '../data/events';
 import { LOCATIONS } from '../data/locations';
 import type { SavedItem, SavedItemType, UserLocation } from '../types';
 import { slugify } from '../utils/geo';
+import { EventCard } from './EventsPages';
 
 export function AboutPage() {
   return (
@@ -33,9 +35,13 @@ export function AboutPage() {
           </p>
           <p>
             The platform is built around curiosity rather than conventional recommendations. We
-            refuse to invent prices, fabricate opening hours, or pretend unconfirmed trips are
-            guaranteed departures. Every entry states clearly whether it is verified, estimated, or
-            an editorial suggestion.
+            refuse to invent venues, fabricate opening hours, or pretend unconfirmed dates are
+            guaranteed departures. Every entry carries an explicit status:{' '}
+            <strong className="text-near-black">Verified</strong> (confirmed from official sources),{' '}
+            <strong className="text-near-black">Estimated</strong> (publicly indicative timing or
+            cost), <strong className="text-near-black">Unverified</strong> (awaiting direct
+            confirmation), or <strong className="text-near-black">Past Event</strong> (archived
+            after its published end date).
           </p>
         </div>
 
@@ -64,7 +70,12 @@ export function AboutPage() {
             <ul className="divide-y divide-soft-warm-grey border-t border-soft-warm-grey">
               <li className="py-2">
                 <a href="/discover" className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline">
-                  All 25 Discoveries
+                  All {DISCOVERIES.length} Real Discoveries
+                </a>
+              </li>
+              <li className="py-2">
+                <a href="/events" className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline">
+                  Events &amp; Festivals ({EVENTS.length} Listings)
                 </a>
               </li>
               <li className="py-2">
@@ -122,6 +133,17 @@ export function SavedPage({ saved, onToggleSave }: SavedPageProps) {
               title: t.title,
               meta: `Trip · ${t.days}D/${t.nights}N`,
               href: `/trips/${t.slug}`,
+            }
+          : null;
+      }
+      if (s.type === 'event') {
+        const ev = EVENTS.find((x) => x.id === s.id);
+        return ev
+          ? {
+              ...s,
+              title: ev.title,
+              meta: `Event · ${ev.city} · ${ev.dateDisplay}`,
+              href: getEventPath(ev),
             }
           : null;
       }
@@ -227,11 +249,11 @@ interface SearchPageProps {
 const SUGGESTIONS = [
   'Mumbai',
   'Pottery',
-  'Cyanotype',
-  'Spiti',
+  'Jaipur',
   'Bookstore',
   'Stargazing',
-  'Archive',
+  'Festival',
+  'Kochi',
   'Goa',
 ];
 
@@ -262,6 +284,15 @@ export function SearchPage({
   const matchedTrips = ql
     ? TRIPS.filter((t) =>
         [t.title, t.destination, t.city, t.state, t.country, t.departureCity, t.organiserName]
+          .join(' ')
+          .toLowerCase()
+          .includes(ql)
+      )
+    : [];
+
+  const matchedEvents = ql
+    ? EVENTS.filter((ev) =>
+        [ev.title, ev.category, ev.organizerName, ev.venueName, ev.city, ev.state, ev.country, ...ev.tags]
           .join(' ')
           .toLowerCase()
           .includes(ql)
@@ -372,6 +403,28 @@ export function SearchPage({
               )}
             </div>
 
+            <div>
+              <h2 className="font-headline text-headline-md text-near-black mb-gutter-md tabular-nums">
+                Events &amp; Festivals ({matchedEvents.length})
+              </h2>
+              {matchedEvents.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+                  {matchedEvents.map((ev) => (
+                    <EventCard
+                      key={ev.id}
+                      event={ev}
+                      saved={isSaved('event', ev.id)}
+                      onToggleSave={onToggleSave}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="font-body text-body-md text-olive-ink">
+                  No events matched &ldquo;{q}&rdquo;.
+                </p>
+              )}
+            </div>
+
             {matchedJournal.length > 0 && (
               <div>
                 <h2 className="font-headline text-headline-md text-near-black mb-gutter-md tabular-nums">
@@ -471,6 +524,7 @@ export function CountryPage({
   if (!entry) return <LocationIndexPage />;
   const [country, cData] = entry;
   const countryDiscoveries = DISCOVERIES.filter((d) => d.country === country);
+  const countryEvents = EVENTS.filter((ev) => ev.country === country && isEventUpcoming(ev));
 
   return (
     <div className="sq-anim-curtain">
@@ -491,7 +545,8 @@ export function CountryPage({
           </h1>
           <p className="font-body text-body-lg text-dark-on-surface-variant mt-2 tabular-nums">
             {Object.keys(cData.states).length} states &amp; regions · {countryDiscoveries.length}{' '}
-            curated discoveries
+            real {countryDiscoveries.length === 1 ? 'discovery' : 'discoveries'}
+            {countryEvents.length > 0 ? ` · ${countryEvents.length} upcoming events` : ''}
           </p>
         </div>
       </section>
@@ -520,6 +575,23 @@ export function CountryPage({
               ))}
             </div>
           )}
+          {countryEvents.length > 0 && (
+            <div className="pt-section-sm border-t border-soft-warm-grey">
+              <h2 className="font-headline text-headline-lg text-near-black mb-gutter-lg">
+                Upcoming Events in {country}
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+                {countryEvents.slice(0, 6).map((ev) => (
+                  <EventCard
+                    key={ev.id}
+                    event={ev}
+                    saved={isSaved('event', ev.id)}
+                    onToggleSave={onToggleSave}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
     </div>
@@ -539,6 +611,9 @@ export function StatePage({
   if (!sEntry) return <CountryPage cSlug={cSlug} isSaved={isSaved} onToggleSave={onToggleSave} />;
   const [st, sData] = sEntry;
   const stateDiscoveries = DISCOVERIES.filter((d) => d.country === country && d.state === st);
+  const stateEvents = EVENTS.filter(
+    (ev) => ev.country === country && ev.state === st
+  );
 
   return (
     <div className="sq-anim-curtain">
@@ -591,6 +666,23 @@ export function StatePage({
               Select a city above to explore local recommendations.
             </p>
           )}
+          {stateEvents.length > 0 && (
+            <div className="pt-section-sm border-t border-soft-warm-grey">
+              <h2 className="font-headline text-headline-lg text-near-black mb-gutter-lg">
+                Events &amp; Festivals in {st}
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+                {stateEvents.map((ev) => (
+                  <EventCard
+                    key={ev.id}
+                    event={ev}
+                    saved={isSaved('event', ev.id)}
+                    onToggleSave={onToggleSave}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
     </div>
@@ -637,6 +729,7 @@ export function CityPage({
   const { country, state: st, city } = found;
   const cityDiscoveries = DISCOVERIES.filter((d) => d.city === city.name);
   const stateDiscoveries = DISCOVERIES.filter((d) => d.state === st && d.city !== city.name);
+  const cityEvents = getEventsForCity(city.name, false);
   const departingTrips = TRIPS.filter(
     (t) => t.departureCity === city.name || t.city === city.name
   );
@@ -715,6 +808,24 @@ export function CityPage({
                     key={d.id}
                     discovery={d}
                     saved={isSaved('discovery', d.id)}
+                    onToggleSave={onToggleSave}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {cityEvents.length > 0 && (
+            <div className="pt-section-sm border-t border-soft-warm-grey">
+              <h2 className="font-headline text-headline-lg text-near-black mb-gutter-lg">
+                Events &amp; Festivals in {city.name}
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+                {cityEvents.map((ev) => (
+                  <EventCard
+                    key={ev.id}
+                    event={ev}
+                    saved={isSaved('event', ev.id)}
                     onToggleSave={onToggleSave}
                   />
                 ))}

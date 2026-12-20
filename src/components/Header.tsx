@@ -22,6 +22,7 @@ const PRIMARY_NAV_LEFT = [
 ];
 
 const PRIMARY_NAV_RIGHT = [
+  { label: 'Events', route: '/events', highlight: true },
   { label: 'Trips', route: '/trips', highlight: true },
   { label: 'Collections', route: '/collections', highlight: false },
   { label: 'Journal', route: '/journal', highlight: false },
@@ -178,6 +179,7 @@ export function Header({
                 { label: 'Niche Interests', route: '/niche-interests', cls: 'text-olive-ink' },
                 { label: 'Creative Experiments', route: '/creative-experiments', cls: 'text-olive-ink' },
                 { label: 'Digital Rabbit Holes', route: '/digital-rabbit-holes', cls: 'text-olive-ink' },
+                { label: 'Events', route: '/events', cls: 'text-deep-burgundy' },
                 { label: 'Trips', route: '/trips', cls: 'text-deep-burgundy' },
                 { label: 'Collections', route: '/collections', cls: 'text-olive-ink' },
                 { label: 'Journal', route: '/journal', cls: 'text-olive-ink' },
