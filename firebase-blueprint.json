@@ -1,0 +1,233 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicitly authorized administrator record for SIDEQUEST monitoring.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "EventRecord": {
+      "title": "EventRecord",
+      "description": "Central synchronized event record persisted from verified APIs or editorial review.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "providerEventId": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sourceName": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "slug": {
+          "type": "string",
+          "maxLength": 180,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "organizerName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "venueName": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "startDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "endDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "officialUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "priceInfo": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "eventStatus": {
+          "type": "string",
+          "enum": ["scheduled", "live", "postponed", "rescheduled", "cancelled", "expired", "date-unconfirmed"]
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["Verified", "Estimated", "Unverified", "Past Event"]
+        },
+        "isHidden": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "sourceName",
+        "title",
+        "slug",
+        "category",
+        "city",
+        "country",
+        "officialUrl",
+        "eventStatus",
+        "verificationStatus",
+        "isHidden",
+        "updatedAt"
+      ]
+    },
+    "ProviderConfig": {
+      "title": "ProviderConfig",
+      "description": "Event data provider status and synchronization schedule metadata.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "syncIntervalHours": {
+          "type": "number"
+        },
+        "connectionStatus": {
+          "type": "string",
+          "enum": ["connected", "needs_credentials", "disabled", "degraded", "error", "rate_limited"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "enabled", "syncIntervalHours", "connectionStatus", "updatedAt"]
+    },
+    "SyncLog": {
+      "title": "SyncLog",
+      "description": "Audit log of automated and manual event synchronization runs.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "providerId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "trigger": {
+          "type": "string",
+          "enum": ["scheduled", "urgent-72h", "manual", "cron-endpoint", "provider-retry"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["success", "partial", "skipped", "error"]
+        },
+        "retrieved": {
+          "type": "number"
+        },
+        "added": {
+          "type": "number"
+        },
+        "updated": {
+          "type": "number"
+        },
+        "duplicatesMerged": {
+          "type": "number"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "providerId", "trigger", "status", "retrieved", "added", "updated", "duplicatesMerged", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Explicitly authorized admin records. Read/write restricted to verified admins."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/EventRecord" },
+      "description": "Central event snapshot synced by administrators from the backend event engine."
+    },
+    "/providers/{providerId}": {
+      "schema": { "$ref": "#/entities/ProviderConfig" },
+      "description": "Admin-only provider configuration snapshots."
+    },
+    "/sync_logs/{logId}": {
+      "schema": { "$ref": "#/entities/SyncLog" },
+      "description": "Admin-only synchronization audit logs."
+    }
+  }
+}

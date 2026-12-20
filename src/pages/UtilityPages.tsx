@@ -1,13 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useEvents } from '../context/EventsContext';
 import { DiscoveryCard, TripCard } from '../components/Cards';
 import { CATEGORIES, COLLECTIONS, DISCOVERIES, JOURNAL, TRIPS } from '../data/content';
-import { EVENTS, getEventPath, getEventsForCity, isEventUpcoming } from '../data/events';
+import { getEventPath } from '../data/events';
 import { LOCATIONS } from '../data/locations';
 import type { SavedItem, SavedItemType, UserLocation } from '../types';
 import { slugify } from '../utils/geo';
 import { EventCard } from './EventsPages';
 
 export function AboutPage() {
+  const { events } = useEvents();
   return (
     <section className="bg-light-surface py-section-sm lg:py-section-lg sq-anim-unfold">
       <div className="max-w-[960px] mx-auto px-gutter-md">
@@ -75,7 +77,7 @@ export function AboutPage() {
               </li>
               <li className="py-2">
                 <a href="/events" className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline">
-                  Events &amp; Festivals ({EVENTS.length} Listings)
+                  Events &amp; Festivals ({events.length} Listings)
                 </a>
               </li>
               <li className="py-2">
@@ -112,6 +114,7 @@ interface SavedPageProps {
 }
 
 export function SavedPage({ saved, onToggleSave }: SavedPageProps) {
+  const { events } = useEvents();
   const items = saved
     .map((s) => {
       if (s.type === 'discovery') {
@@ -137,7 +140,7 @@ export function SavedPage({ saved, onToggleSave }: SavedPageProps) {
           : null;
       }
       if (s.type === 'event') {
-        const ev = EVENTS.find((x) => x.id === s.id);
+        const ev = events.find((x) => x.id === s.id);
         return ev
           ? {
               ...s,
@@ -265,6 +268,7 @@ export function SearchPage({
   onToggleSave,
   onToggleCompare,
 }: SearchPageProps) {
+  const { events: liveEvents } = useEvents();
   const [inputVal, setInputVal] = useState(query);
   useEffect(() => {
     setInputVal(query);
@@ -291,7 +295,7 @@ export function SearchPage({
     : [];
 
   const matchedEvents = ql
-    ? EVENTS.filter((ev) =>
+    ? liveEvents.filter((ev) =>
         [ev.title, ev.category, ev.organizerName, ev.venueName, ev.city, ev.state, ev.country, ...ev.tags]
           .join(' ')
           .toLowerCase()
@@ -520,11 +524,12 @@ export function CountryPage({
   isSaved,
   onToggleSave,
 }: GeoPageCommonProps & { cSlug: string }) {
+  const { upcomingEvents } = useEvents();
   const entry = Object.entries(LOCATIONS).find(([c]) => slugify(c) === cSlug);
   if (!entry) return <LocationIndexPage />;
   const [country, cData] = entry;
   const countryDiscoveries = DISCOVERIES.filter((d) => d.country === country);
-  const countryEvents = EVENTS.filter((ev) => ev.country === country && isEventUpcoming(ev));
+  const countryEvents = upcomingEvents.filter((ev) => ev.country === country);
 
   return (
     <div className="sq-anim-curtain">
@@ -604,6 +609,7 @@ export function StatePage({
   isSaved,
   onToggleSave,
 }: GeoPageCommonProps & { cSlug: string; sSlug: string }) {
+  const { events: liveEvents } = useEvents();
   const cEntry = Object.entries(LOCATIONS).find(([c]) => slugify(c) === cSlug);
   if (!cEntry) return <LocationIndexPage />;
   const [country, cData] = cEntry;
@@ -611,7 +617,7 @@ export function StatePage({
   if (!sEntry) return <CountryPage cSlug={cSlug} isSaved={isSaved} onToggleSave={onToggleSave} />;
   const [st, sData] = sEntry;
   const stateDiscoveries = DISCOVERIES.filter((d) => d.country === country && d.state === st);
-  const stateEvents = EVENTS.filter(
+  const stateEvents = liveEvents.filter(
     (ev) => ev.country === country && ev.state === st
   );
 
@@ -708,6 +714,7 @@ export function CityPage({
   onToggleCompare,
   onSetLocation,
 }: CityPageProps) {
+  const { events: liveEvents } = useEvents();
   let found: { country: string; state: string; city: { name: string; intro?: string } } | null =
     null;
 
@@ -729,7 +736,7 @@ export function CityPage({
   const { country, state: st, city } = found;
   const cityDiscoveries = DISCOVERIES.filter((d) => d.city === city.name);
   const stateDiscoveries = DISCOVERIES.filter((d) => d.state === st && d.city !== city.name);
-  const cityEvents = getEventsForCity(city.name, false);
+  const cityEvents = liveEvents.filter((ev) => ev.city === city.name);
   const departingTrips = TRIPS.filter(
     (t) => t.departureCity === city.name || t.city === city.name
   );

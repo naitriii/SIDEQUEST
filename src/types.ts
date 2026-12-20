@@ -106,12 +106,68 @@ export interface Discovery {
   lastChecked: string;
 }
 
+export type EventPriceType =
+  | 'free'
+  | 'fixed'
+  | 'range'
+  | 'starting-from'
+  | 'unavailable';
+
+export type EventTicketAvailability =
+  | 'available'
+  | 'limited'
+  | 'sold-out'
+  | 'cancelled'
+  | 'postponed'
+  | 'rescheduled'
+  | 'unknown';
+
+export type EventLifecycleStatus =
+  | 'scheduled'
+  | 'live'
+  | 'postponed'
+  | 'rescheduled'
+  | 'cancelled'
+  | 'expired'
+  | 'date-unconfirmed';
+
+export type FreshnessLabel =
+  | 'Live Data'
+  | 'Recently Updated'
+  | 'Verified Listing'
+  | 'Price Not Available'
+  | 'Date Not Confirmed'
+  | 'Cancelled'
+  | 'Postponed'
+  | 'Past Event';
+
+export interface EventSourceReference {
+  provider: string;
+  providerEventId: string;
+  url: string;
+  fetchedAt: string;
+  role: 'official' | 'ticketing' | 'aggregator' | 'editorial';
+}
+
+export interface EventChangeEntry {
+  at: string;
+  field: string;
+  from: string;
+  to: string;
+  source: string;
+}
+
 export interface EventItem {
   id: string;
+  providerEventId?: string;
+  sourceName?: string;
+  sourceReferences?: EventSourceReference[];
   title: string;
   slug: string;
   category: string;
+  subcategory?: string;
   organizerName: string;
+  organizerUrl?: string;
   venueName: string;
   venueDiscoveryId?: string;
   shortIntro: string;
@@ -122,28 +178,125 @@ export interface EventItem {
   country: string;
   lat: number | null;
   lng: number | null;
-  startDate: string; // YYYY-MM-DD
-  endDate: string; // YYYY-MM-DD
+  startDate: string; // YYYY-MM-DD (or '' if unconfirmed)
+  endDate: string; // YYYY-MM-DD (or '' if unconfirmed)
+  startDateTime?: string | null; // ISO 8601 timezone-aware
+  endDateTime?: string | null; // ISO 8601 timezone-aware
+  timezone?: string; // IANA timezone e.g. Asia/Kolkata
   dateDisplay: string;
   timeDisplay: string;
   officialUrl: string;
   ticketUrl?: string;
   priceInfo: string;
+  minPrice?: number | null;
+  maxPrice?: number | null;
+  priceType?: EventPriceType;
+  bookingFeeNote?: string;
+  ticketAvailability?: EventTicketAvailability;
   budgetTier: string;
   currency: string;
   isOnline: boolean;
   indoorOutdoor: string;
   durationBucket: string;
+  accessibility?: string;
+  ageRestrictions?: string;
   tags: string[];
   sourceUrls: string[];
   verificationStatus: VerificationStatus;
+  eventStatus?: EventLifecycleStatus;
+  freshnessLabel?: FreshnessLabel;
   lastVerified: string;
+  firstDiscoveredAt?: string;
+  lastSourceUpdateAt?: string;
+  lastCheckedAt?: string;
+  nextCheckAt?: string;
   availabilityNote: string;
+  changeHistory?: EventChangeEntry[];
+  isHidden?: boolean;
   image: string;
   imageAlt: string;
   hasVerifiedPhoto: boolean;
   seoTitle: string;
   metaDescription: string;
+}
+
+export type ProviderConnectionStatus =
+  | 'connected'
+  | 'needs_credentials'
+  | 'disabled'
+  | 'degraded'
+  | 'error'
+  | 'rate_limited';
+
+export interface ProviderStatusInfo {
+  id: string;
+  name: string;
+  type: 'live-api' | 'scoped-api' | 'partner-api' | 'verified-baseline';
+  enabled: boolean;
+  hasCredentials: boolean;
+  connectionStatus: ProviderConnectionStatus;
+  coverageSummary: string;
+  pricingTier: string;
+  rateLimitNote: string;
+  docsUrl: string;
+  attributionRequired: string;
+  syncIntervalHours: number;
+  lastAttemptAt: string | null;
+  lastSuccessAt: string | null;
+  nextScheduledSyncAt: string | null;
+  eventsRetrievedLastRun: number;
+  totalErrors: number;
+  rateLimitErrors: number;
+  lastError: string | null;
+}
+
+export interface SyncRunLog {
+  id: string;
+  startedAt: string;
+  finishedAt: string;
+  trigger: 'scheduled' | 'urgent-72h' | 'manual' | 'cron-endpoint' | 'provider-retry';
+  providerId: string;
+  status: 'success' | 'partial' | 'skipped' | 'error';
+  retrieved: number;
+  added: number;
+  updated: number;
+  duplicatesMerged: number;
+  expired: number;
+  cancelled: number;
+  awaitingVerification: number;
+  rateLimitErrors: number;
+  errorCount: number;
+  message: string;
+}
+
+export interface FxRatesData {
+  available: boolean;
+  base: string;
+  date: string | null;
+  source: string;
+  fetchedAt: string | null;
+  rates: Record<string, number>;
+  error?: string;
+}
+
+export interface EventsFreshnessSummary {
+  source: 'backend-db' | 'static-fallback';
+  lastSuccessfulSync: string | null;
+  nextScheduledSync: string | null;
+  syncIntervalHours: number;
+  urgentWindowMinutes: number;
+  totalEvents: number;
+  upcomingEvents: number;
+  liveApiEvents: number;
+  verifiedBaselineEvents: number;
+  pastEvents: number;
+  cancelledEvents: number;
+  postponedEvents: number;
+  unverifiedEvents: number;
+  connectedLiveProviders: number;
+  totalProviders: number;
+  fxAvailable: boolean;
+  fxUpdatedAt: string | null;
 }
 
 export interface ItineraryStep {

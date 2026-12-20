@@ -916,9 +916,35 @@ export function resolvePageSEO(rawPathname: string, origin: string): PageSEO {
     }
   }
 
+  // 6a. ADMIN CONSOLE (strictly non-indexable)
+  if (normalized === '/admin') {
+    return {
+      path: '/admin',
+      canonicalPath: '/admin',
+      canonicalUrl: makeAbsoluteUrl(origin, '/admin'),
+      title: 'Admin Sync Console | SIDEQUEST',
+      description: 'Internal administrator monitoring dashboard for SIDEQUEST live events synchronization.',
+      keywords: ['admin'],
+      robots: 'noindex, nofollow',
+      ogType: 'website',
+      ogImage: DEFAULT_OG_IMAGE,
+      ogImageAlt: DEFAULT_OG_IMAGE_ALT,
+      schema: { '@context': 'https://schema.org', '@graph': [webSiteRef] },
+      staticH1: 'Admin Sync Console',
+      staticSummary: 'Restricted administrator access.',
+      staticLinks: [{ href: '/', label: 'Return Home' }],
+      indexable: false,
+      priority: '0.0',
+      changefreq: 'monthly',
+      lastmod: DEFAULT_LASTMOD,
+    };
+  }
+
   // 6b. EVENTS INDEX & EVENT DETAIL
   if (normalized === '/events') {
-    const upcoming = getUpcomingEvents();
+    const upcoming = getUpcomingEvents().filter(
+      (ev) => ev.eventStatus !== 'cancelled' && ev.verificationStatus !== 'Unverified' && !ev.isHidden
+    );
     const title = 'Upcoming Events, Festivals & Exhibitions | SIDEQUEST';
     const description = formatDescription(
       `Browse ${upcoming.length} upcoming verified festivals, art fairs, book fairs, and cultural events across India with dates, venues, official links, and past archive.`

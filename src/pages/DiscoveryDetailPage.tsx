@@ -1,7 +1,7 @@
 import { ArchivalImage } from '../components/ArchivalImage';
 import { DiscoveryCard } from '../components/Cards';
+import { useEvents } from '../context/EventsContext';
 import { CATEGORIES, COLLECTIONS, DISCOVERIES, JOURNAL, TRIPS } from '../data/content';
-import { getEventsForCity, getEventsForVenue } from '../data/events';
 import { LOCATIONS } from '../data/locations';
 import type { SavedItemType } from '../types';
 import {
@@ -35,6 +35,7 @@ export function DiscoveryDetailPage({
   onToggleCheck,
   onCopyLink,
 }: DiscoveryDetailPageProps) {
+  const { events: liveEvents, upcomingEvents } = useEvents();
   const d = DISCOVERIES.find((item) => item.slug === slug);
   if (!d) {
     return (
@@ -429,10 +430,12 @@ export function DiscoveryDetailPage({
 
         {/* Linked Venue Events & City Events */}
         {(() => {
-          const venueEvents = getEventsForVenue(d.id);
+          const venueEvents = liveEvents.filter((ev) => ev.venueDiscoveryId === d.id);
           const cityEvents = !d.isOnline
-            ? getEventsForCity(d.city, true).filter(
-                (ev) => !venueEvents.some((ve) => ve.id === ev.id)
+            ? upcomingEvents.filter(
+                (ev) =>
+                  ev.city === d.city &&
+                  !venueEvents.some((ve) => ve.id === ev.id)
               )
             : [];
           const shownEvents = [...venueEvents, ...cityEvents].slice(0, 3);

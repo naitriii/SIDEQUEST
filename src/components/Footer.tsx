@@ -117,10 +117,13 @@ export function Footer() {
         </div>
         <div className="pt-gutter-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-md">
           <p className="font-label text-label-sm uppercase text-soft-warm-grey">
-            © 2026 SIDEQUEST · Prototype Discovery Archive
+            © 2026 SIDEQUEST · Live &amp; Verified Discovery Archive
           </p>
-          <p className="font-body text-body-sm text-dark-on-surface-variant">
-            Curated editorial intelligence · Verification status noted on every entry
+          <p className="font-body text-body-sm text-dark-on-surface-variant flex items-center gap-3">
+            <span>Verification &amp; sync freshness noted on every entry</span>
+            <a href="/admin" className="text-soft-warm-grey hover:text-warm-ivory underline underline-offset-4">
+              Admin
+            </a>
           </p>
         </div>
       </div>

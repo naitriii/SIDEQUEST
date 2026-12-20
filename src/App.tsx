@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { LocationModal } from './components/LocationModal';
+import { EventsProvider } from './context/EventsContext';
 import { DISCOVERIES, MICRO_QUESTS } from './data/content';
+import { AdminPage } from './pages/AdminPage';
 import { DiscoverPage } from './pages/DiscoverPage';
 import { DiscoveryDetailPage } from './pages/DiscoveryDetailPage';
 import {
@@ -576,6 +579,7 @@ export default function App() {
     }
 
     if (currentPath === '/about') return <AboutPage />;
+    if (currentPath === '/admin') return <AdminPage />;
     if (currentPath === '/saved') return <SavedPage saved={saved} onToggleSave={toggleSave} />;
 
     if (currentPath === '/search') {
@@ -650,38 +654,42 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface">
-      <Header
-        location={location}
-        savedCount={saved.length}
-        currentPath={currentPath}
-        bannerDismissed={bannerDismissed}
-        onOpenLocation={() => setLocationModalOpen(true)}
-        onBrowseGlobal={browseGlobal}
-        onDismissBanner={dismissBanner}
-      />
+    <ErrorBoundary>
+      <EventsProvider>
+        <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface">
+          <Header
+            location={location}
+            savedCount={saved.length}
+            currentPath={currentPath}
+            bannerDismissed={bannerDismissed}
+            onOpenLocation={() => setLocationModalOpen(true)}
+            onBrowseGlobal={browseGlobal}
+            onDismissBanner={dismissBanner}
+          />
 
-      <main className="flex-1">{renderMainContent()}</main>
+          <main className="flex-1">{renderMainContent()}</main>
 
-      <Footer />
+          <Footer />
 
-      <LocationModal
-        open={locationModalOpen}
-        currentLocation={location}
-        onClose={() => setLocationModalOpen(false)}
-        onApply={applyLocation}
-        onGlobal={browseGlobal}
-      />
+          <LocationModal
+            open={locationModalOpen}
+            currentLocation={location}
+            onClose={() => setLocationModalOpen(false)}
+            onApply={applyLocation}
+            onGlobal={browseGlobal}
+          />
 
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-6 right-6 z-50 bg-near-black text-warm-ivory border border-soft-warm-grey/30 px-gutter-lg py-3 font-body text-body-sm sq-anim-unfold"
-        >
-          {toast}
+          {toast && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="fixed bottom-6 right-6 z-50 bg-near-black text-warm-ivory border border-soft-warm-grey/30 px-gutter-lg py-3 font-body text-body-sm sq-anim-unfold"
+            >
+              {toast}
+            </div>
+          )}
         </div>
-      )}
-    </div>
+      </EventsProvider>
+    </ErrorBoundary>
   );
 }

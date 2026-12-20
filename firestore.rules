@@ -1,0 +1,157 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdminEmail() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'naitripatel39@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedAdminEmail()
+        || (
+          isSignedIn()
+          && request.auth.token.email_verified == true
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSafeUrl(url) {
+      return url is string && url.size() <= 500 && (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isRecentTimestamp(ts) {
+      return ts is timestamp && ts <= request.time + duration.value(5, 'm');
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() <= 254
+        && data.role == 'admin'
+        && isRecentTimestamp(data.createdAt);
+    }
+
+    function isValidEventRecord(data) {
+      return data.keys().hasAll([
+          'id', 'sourceName', 'title', 'slug', 'category', 'city', 'country',
+          'officialUrl', 'eventStatus', 'verificationStatus', 'isHidden', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'providerEventId', 'sourceName', 'title', 'slug', 'category',
+          'organizerName', 'venueName', 'address', 'city', 'state', 'country',
+          'startDate', 'endDate', 'timezone', 'officialUrl', 'priceInfo',
+          'currency', 'eventStatus', 'verificationStatus', 'isHidden', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.sourceName is string && data.sourceName.size() >= 1 && data.sourceName.size() <= 64
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 240
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 180 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.category is string && data.category.size() <= 80
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 100
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 100
+        && isSafeUrl(data.officialUrl)
+        && data.eventStatus in ['scheduled', 'live', 'postponed', 'rescheduled', 'cancelled', 'expired', 'date-unconfirmed']
+        && data.verificationStatus in ['Verified', 'Estimated', 'Unverified', 'Past Event']
+        && data.isHidden is bool
+        && isRecentTimestamp(data.updatedAt);
+    }
+
+    function isValidProviderConfig(data) {
+      return data.keys().hasAll(['id', 'name', 'enabled', 'syncIntervalHours', 'connectionStatus', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'enabled', 'syncIntervalHours', 'connectionStatus', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() <= 120
+        && data.enabled is bool
+        && data.syncIntervalHours is number && data.syncIntervalHours >= 1 && data.syncIntervalHours <= 24
+        && data.connectionStatus in ['connected', 'needs_credentials', 'disabled', 'degraded', 'error', 'rate_limited']
+        && isRecentTimestamp(data.updatedAt);
+    }
+
+    function isValidSyncLog(data) {
+      return data.keys().hasAll([
+          'id', 'providerId', 'trigger', 'status', 'retrieved',
+          'added', 'updated', 'duplicatesMerged', 'message', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'providerId', 'trigger', 'status', 'retrieved',
+          'added', 'updated', 'duplicatesMerged', 'message', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.providerId is string && data.providerId.size() <= 64
+        && data.trigger in ['scheduled', 'urgent-72h', 'manual', 'cron-endpoint', 'provider-retry']
+        && data.status in ['success', 'partial', 'skipped', 'error']
+        && data.retrieved is number && data.retrieved >= 0
+        && data.added is number && data.added >= 0
+        && data.updated is number && data.updated >= 0
+        && data.duplicatesMerged is number && data.duplicatesMerged >= 0
+        && data.message is string && data.message.size() <= 500
+        && isRecentTimestamp(data.createdAt);
+    }
+
+    // Explicit admin allowlist — only verified admins may read their own record or manage records
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && (request.auth.uid == adminId || isVerifiedAdminEmail()) && isValidId(adminId);
+      allow list: if isVerifiedAdminEmail();
+      allow create: if isVerifiedAdminEmail() && isValidId(adminId) && request.resource.data.uid == adminId && isValidAdminUser(request.resource.data);
+      allow update: if false;
+      allow delete: if isVerifiedAdminEmail() && isValidId(adminId);
+    }
+
+    // Synchronized event records — public can read visible verified/estimated/past records; only admins write
+    match /events/{eventId} {
+      allow get: if isAdmin() || (resource.data.isHidden == false && resource.data.verificationStatus != 'Unverified');
+      allow list: if isAdmin() || (resource.data.isHidden == false && resource.data.verificationStatus != 'Unverified');
+      allow create: if isAdmin() && isValidId(eventId) && request.resource.data.id == eventId && isValidEventRecord(request.resource.data);
+      allow update: if isAdmin()
+        && isValidId(eventId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'providerEventId', 'sourceName', 'title', 'slug', 'category',
+          'organizerName', 'venueName', 'address', 'city', 'state', 'country',
+          'startDate', 'endDate', 'timezone', 'officialUrl', 'priceInfo',
+          'currency', 'eventStatus', 'verificationStatus', 'isHidden', 'updatedAt'
+        ])
+        && isValidEventRecord(request.resource.data);
+      allow delete: if isAdmin() && isValidId(eventId);
+    }
+
+    // Provider configuration snapshots — admin only
+    match /providers/{providerId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(providerId) && request.resource.data.id == providerId && isValidProviderConfig(request.resource.data);
+      allow update: if isAdmin()
+        && isValidId(providerId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'enabled', 'syncIntervalHours', 'connectionStatus', 'updatedAt'
+        ])
+        && isValidProviderConfig(request.resource.data);
+      allow delete: if isAdmin() && isValidId(providerId);
+    }
+
+    // Synchronization audit logs — admin only, append-only
+    match /sync_logs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && request.resource.data.id == logId && isValidSyncLog(request.resource.data);
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

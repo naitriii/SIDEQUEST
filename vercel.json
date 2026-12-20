@@ -3,7 +3,7 @@
   "trailingSlash": false,
   "rewrites": [
     {
-      "source": "/((?!assets/|sitemap\\.xml$|robots\\.txt$|llms\\.txt$|llms-full\\.txt$).*)",
+      "source": "/((?!api/|assets/|sitemap\\.xml$|robots\\.txt$|llms\\.txt$|llms-full\\.txt$).*)",
       "destination": "/index.html"
     }
   ],
@@ -39,6 +39,12 @@
       "source": "/search",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, follow" }
+      ]
+    },
+    {
+      "source": "/admin",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
       ]
     },
     {

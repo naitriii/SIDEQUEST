@@ -2,8 +2,8 @@ import { ArchivalImage } from '../components/ArchivalImage';
 import { DiscoveryCard, TripCard } from '../components/Cards';
 import { CuriosityCompass } from '../components/CuriosityCompass';
 import { SidequestGenerator } from '../components/SidequestGenerator';
+import { useEvents } from '../context/EventsContext';
 import { CATEGORIES, COLLECTIONS, DISCOVERIES, JOURNAL, TRIPS } from '../data/content';
-import { getUpcomingEvents } from '../data/events';
 import { EventCard } from './EventsPages';
 import type { CompassMood, GeneratorState, SavedItemType, UserLocation } from '../types';
 import { slugify } from '../utils/geo';
@@ -68,7 +68,7 @@ export function HomePage({
     localItems = localItems.concat(extra).slice(0, 4);
   }
 
-  const allUpcomingEvents = getUpcomingEvents();
+  const { upcomingEvents: allUpcomingEvents } = useEvents();
   const cityUpcomingEvents = location.isGlobal
     ? []
     : allUpcomingEvents.filter((e) => e.city === location.city);
