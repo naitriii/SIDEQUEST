@@ -1,0 +1,29 @@
+User-agent: *
+Allow: /
+Disallow: /saved
+Disallow: /search
+
+User-agent: Googlebot
+Allow: /
+Disallow: /saved
+Disallow: /search
+
+User-agent: Bingbot
+Allow: /
+Disallow: /saved
+Disallow: /search
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /

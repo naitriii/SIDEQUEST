@@ -1,0 +1,435 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { CATEGORIES, COLLECTIONS, DISCOVERIES, JOURNAL, TRIPS } from '../src/data/content';
+import { LOCATIONS } from '../src/data/locations';
+import {
+  DEFAULT_LASTMOD,
+  getAllIndexablePaths,
+  getCityPath,
+  getCollectionPath,
+  getCountryPath,
+  getDiscoveryPath,
+  getJournalPath,
+  getStatePath,
+  getTripPath,
+  resolvePageSEO,
+  SITE_NAME,
+  TRIP_SUBPAGES,
+  type PageSEO,
+} from '../src/utils/seo';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+const distDir = path.join(rootDir, 'dist');
+
+function resolveOrigin(): string {
+  const candidates = [
+    process.env.SITE_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : '',
+    process.env.APP_URL,
+  ];
+  for (const raw of candidates) {
+    const val = (raw || '').trim().replace(/\/+$/, '');
+    if (val && /^https?:\/\//i.test(val) && !/MY_APP_URL/i.test(val)) {
+      return val;
+    }
+  }
+  return '';
+}
+
+function escapeHtml(str: string): string {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function escapeXml(str: string): string {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function safeJsonForScript(obj: unknown): string {
+  return JSON.stringify(obj).replace(/</g, '\\u003c');
+}
+
+function replaceOrInsertHeadTag(
+  html: string,
+  regex: RegExp,
+  replacement: string
+): string {
+  if (regex.test(html)) {
+    return html.replace(regex, replacement);
+  }
+  return html.replace('</head>', `    ${replacement}\n  </head>`);
+}
+
+function renderStaticFallback(seo: PageSEO): string {
+  const factsHtml =
+    seo.staticFacts && seo.staticFacts.length > 0
+      ? `\n        <ul>${seo.staticFacts
+          .map((fact) => `<li>${escapeHtml(fact)}</li>`)
+          .join('')}</ul>`
+      : '';
+
+  const linksHtml =
+    seo.staticLinks.length > 0
+      ? `\n        <nav aria-label="Related pages"><ul>${seo.staticLinks
+          .map(
+            (link) =>
+              `<li><a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a></li>`
+          )
+          .join('')}</ul></nav>`
+      : '';
+
+  return `<div id="root"><main>
+        <article>
+          <h1>${escapeHtml(seo.staticH1)}</h1>
+          <p>${escapeHtml(seo.staticSummary)}</p>${factsHtml}${linksHtml}
+        </article>
+      </main></div>`;
+}
+
+function buildHtmlForPage(template: string, seo: PageSEO): string {
+  let out = template;
+
+  out = replaceOrInsertHeadTag(
+    out,
+    /<title>[\s\S]*?<\/title>/i,
+    `<title>${escapeHtml(seo.title)}</title>`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+name="description"[^>]*>/i,
+    `<meta name="description" content="${escapeHtml(seo.description)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+name="keywords"[^>]*>/i,
+    `<meta name="keywords" content="${escapeHtml(seo.keywords.join(', '))}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+name="robots"[^>]*>/i,
+    `<meta name="robots" content="${escapeHtml(seo.robots)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+property="og:type"[^>]*>/i,
+    `<meta property="og:type" content="${escapeHtml(seo.ogType)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+property="og:site_name"[^>]*>/i,
+    `<meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+property="og:title"[^>]*>/i,
+    `<meta property="og:title" content="${escapeHtml(seo.title)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+property="og:description"[^>]*>/i,
+    `<meta property="og:description" content="${escapeHtml(seo.description)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+property="og:url"[^>]*>/i,
+    `<meta property="og:url" content="${escapeHtml(seo.canonicalUrl)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+property="og:image"[^>]*>/i,
+    `<meta property="og:image" content="${escapeHtml(seo.ogImage)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+property="og:image:alt"[^>]*>/i,
+    `<meta property="og:image:alt" content="${escapeHtml(seo.ogImageAlt)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+name="twitter:card"[^>]*>/i,
+    `<meta name="twitter:card" content="summary_large_image" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+name="twitter:title"[^>]*>/i,
+    `<meta name="twitter:title" content="${escapeHtml(seo.title)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+name="twitter:description"[^>]*>/i,
+    `<meta name="twitter:description" content="${escapeHtml(seo.description)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+name="twitter:image"[^>]*>/i,
+    `<meta name="twitter:image" content="${escapeHtml(seo.ogImage)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<meta\s+name="twitter:image:alt"[^>]*>/i,
+    `<meta name="twitter:image:alt" content="${escapeHtml(seo.ogImageAlt)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<link\s+rel="canonical"[^>]*>/i,
+    `<link rel="canonical" href="${escapeHtml(seo.canonicalUrl)}" />`
+  );
+  out = replaceOrInsertHeadTag(
+    out,
+    /<script\s+type="application\/ld\+json"\s+id="sq-jsonld">[\s\S]*?<\/script>/i,
+    `<script type="application/ld+json" id="sq-jsonld">${safeJsonForScript(seo.schema)}</script>`
+  );
+
+  out = out.replace(/<div\s+id="root"><\/div>/i, renderStaticFallback(seo));
+  return out;
+}
+
+function buildSitemapXml(pages: PageSEO[], origin: string): string {
+  const rows = pages
+    .filter((p) => p.indexable)
+    .map((p) => {
+      const loc = origin ? p.canonicalUrl : p.canonicalPath;
+      return `  <url>
+    <loc>${escapeXml(loc)}</loc>
+    <lastmod>${escapeXml(p.lastmod || DEFAULT_LASTMOD)}</lastmod>
+    <changefreq>${escapeXml(p.changefreq)}</changefreq>
+    <priority>${escapeXml(p.priority)}</priority>
+  </url>`;
+    })
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${rows}
+</urlset>
+`;
+}
+
+function buildRobotsTxt(origin: string): string {
+  const lines = [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /saved',
+    'Disallow: /search',
+    '',
+    'User-agent: Googlebot',
+    'Allow: /',
+    'Disallow: /saved',
+    'Disallow: /search',
+    '',
+    'User-agent: Bingbot',
+    'Allow: /',
+    'Disallow: /saved',
+    'Disallow: /search',
+    '',
+    'User-agent: OAI-SearchBot',
+    'Allow: /',
+    '',
+    'User-agent: ChatGPT-User',
+    'Allow: /',
+    '',
+    'User-agent: ClaudeBot',
+    'Allow: /',
+    '',
+    'User-agent: PerplexityBot',
+    'Allow: /',
+    '',
+    'User-agent: Google-Extended',
+    'Allow: /',
+  ];
+  if (origin) {
+    lines.push('', `Sitemap: ${origin}/sitemap.xml`);
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+function buildLlmsTxt(origin: string): string {
+  const fmt = (p: string) => (origin ? `${origin}${p === '/' ? '/' : p}` : p);
+
+  const worldLines = CATEGORIES.map(
+    (c) => `- [${c.num}. ${c.name}](${fmt(c.route)}): ${c.tagline}`
+  );
+  const tripLines = [
+    ...Object.entries(TRIP_SUBPAGES).map(
+      ([slug, meta]) => `- [${meta.h1}](${fmt(`/trips/${slug}`)}): ${meta.lead}`
+    ),
+    ...TRIPS.map(
+      (t) =>
+        `- [${t.title}](${fmt(getTripPath(t))}): ${t.days}D/${t.nights}N from ${t.departureCity} (${t.verificationStatus}).`
+    ),
+  ];
+  const colLines = COLLECTIONS.map(
+    (c) => `- [${c.title}](${fmt(getCollectionPath(c.title))}): ${c.subtitle}`
+  );
+  const journalLines = JOURNAL.map(
+    (j) => `- [${j.title}](${fmt(getJournalPath(j))}): ${j.excerpt}`
+  );
+  const topCities = [
+    ['India', 'Maharashtra', 'Mumbai'],
+    ['India', 'Karnataka', 'Bengaluru'],
+    ['India', 'Delhi', 'New Delhi'],
+    ['India', 'Goa', 'Panaji'],
+    ['India', 'Maharashtra', 'Satara'],
+    ['India', 'Himachal Pradesh', 'Spiti'],
+    ['United Kingdom', 'England', 'London'],
+    ['Japan', 'Kanto', 'Tokyo'],
+  ].map(([c, s, ci]) => `- [${ci}, ${c}](${fmt(getCityPath(c, s, ci))})`);
+
+  return `# ${SITE_NAME}
+
+> For the curious, not the conventional. ${SITE_NAME} is a curated discovery platform for unusual experiences, hidden places, interesting hobbies, creative activities, digital rabbit holes, weekend getaways, and unique travel ideas across India and worldwide.
+
+## Editorial Policy
+Every entry states an explicit verification label (\`Verified\`, \`Estimated\`, \`Editorial suggestion\`, \`Independently suggested itinerary\`, or \`Organised package with dates not currently confirmed\`). ${SITE_NAME} never invents prices, ratings, or unconfirmed departure dates.
+
+## Five Discovery Worlds
+${worldLines.join('\n')}
+
+## Key Hubs
+- [Discover All 25 Entries](${fmt('/discover')})
+- [Trips & Weekend Getaways](${fmt('/trips')})
+- [Curated Collections](${fmt('/collections')})
+- [Editorial Journal](${fmt('/journal')})
+- [Locations Directory](${fmt('/locations')})
+- [About ${SITE_NAME}](${fmt('/about')})
+
+## Trips & Itineraries
+${tripLines.join('\n')}
+
+## Curated Collections
+${colLines.join('\n')}
+
+## Editorial Journal
+${journalLines.join('\n')}
+
+## Featured Destinations
+${topCities.join('\n')}
+`;
+}
+
+function buildLlmsFullTxt(origin: string): string {
+  const fmt = (p: string) => (origin ? `${origin}${p === '/' ? '/' : p}` : p);
+
+  const discoveryBlocks = DISCOVERIES.map((d) => {
+    const loc = d.isOnline ? 'Online (Global)' : `${d.city}, ${d.state}, ${d.country}`;
+    const faqText = d.faq.map((f) => `  - Q: ${f.q}\n    A: ${f.a}`).join('\n');
+    return `### ${d.title}
+- URL: ${fmt(getDiscoveryPath(d))}
+- Category: ${d.category}
+- Location: ${loc}
+- Time Required: ${d.timeRequired}
+- Budget: ${d.budgetRange}
+- Difficulty: ${d.difficulty}
+- Best Time: ${d.bestTime}
+- Verification: ${d.verificationStatus} (Checked ${d.lastChecked})
+- Summary: ${d.shortIntro}
+- Details: ${d.description}
+- Why Interesting: ${d.whyInteresting}
+- How to Experience: ${d.howToExperience}
+${faqText ? `- FAQ:\n${faqText}` : ''}`;
+  }).join('\n\n');
+
+  const tripBlocks = TRIPS.map((t) => {
+    const itin = t.itinerary.map((step) => `  - ${step.day}: ${step.title} — ${step.detail}`).join('\n');
+    return `### ${t.title}
+- URL: ${fmt(getTripPath(t))}
+- Category: ${t.tripCategory}
+- Destination: ${t.destination}, ${t.state}, ${t.country}
+- Departure City: ${t.departureCity}
+- Duration: ${t.days} Days / ${t.nights} Nights
+- Organiser: ${t.organiserName}${t.organiserUrl ? ` (${t.organiserUrl})` : ''}
+- Pricing: ${t.pricePerPerson}
+- Verification: ${t.verificationStatus} (Checked ${t.lastVerified})
+- Note: ${t.editorialNote}
+- Itinerary:\n${itin}`;
+  }).join('\n\n');
+
+  const countryList = Object.entries(LOCATIONS)
+    .map(([country, cData]) => {
+      const states = Object.entries(cData.states)
+        .map(
+          ([st, sData]) =>
+            `  - ${st} (${fmt(getStatePath(country, st))}): ${sData.cities.map((c) => c.name).join(', ')}`
+        )
+        .join('\n');
+      return `- ${country} (${fmt(getCountryPath(country))})\n${states}`;
+    })
+    .join('\n');
+
+  return `# ${SITE_NAME} — Full Curated Archive
+
+> Complete plain-text reference of SIDEQUEST's 25 discoveries, 4 trips, 10 collections, 3 journal essays, and location directory. Last updated ${DEFAULT_LASTMOD}.
+
+## All 25 Discoveries
+${discoveryBlocks}
+
+## All Trips & Weekend Itineraries
+${tripBlocks}
+
+## Editorial Journal
+${JOURNAL.map(
+  (j) => `### ${j.title}
+- URL: ${fmt(getJournalPath(j))}
+- Section: ${j.category} (${j.date}, ${j.readTime})
+- Excerpt: ${j.excerpt}
+${j.sections.map((s) => `${s.h2 ? `#### ${s.h2}\n` : ''}${s.h3 ? `##### ${s.h3}\n` : ''}${s.body}`).join('\n\n')}`
+).join('\n\n')}
+
+## Location Coverage
+${countryList}
+`;
+}
+
+function main() {
+  const indexHtmlPath = path.join(distDir, 'index.html');
+  if (!fs.existsSync(indexHtmlPath)) {
+    throw new Error('dist/index.html not found. Run "vite build" first.');
+  }
+
+  const template = fs.readFileSync(indexHtmlPath, 'utf8');
+  const origin = resolveOrigin();
+  const indexablePaths = getAllIndexablePaths();
+  const indexableSEO = indexablePaths.map((p) => resolvePageSEO(p, origin));
+  const utilityPaths = ['/saved', '/search'];
+  const allToRender = [
+    ...indexableSEO,
+    ...utilityPaths.map((p) => resolvePageSEO(p, origin)),
+  ];
+
+  let writtenCount = 0;
+  for (const seo of allToRender) {
+    const html = buildHtmlForPage(template, seo);
+    if (seo.path === '/') {
+      fs.writeFileSync(indexHtmlPath, html, 'utf8');
+    } else {
+      const targetDir = path.join(distDir, seo.path.replace(/^\/+/, ''));
+      fs.mkdirSync(targetDir, { recursive: true });
+      fs.writeFileSync(path.join(targetDir, 'index.html'), html, 'utf8');
+    }
+    writtenCount += 1;
+  }
+
+  fs.writeFileSync(path.join(distDir, 'sitemap.xml'), buildSitemapXml(indexableSEO, origin), 'utf8');
+  fs.writeFileSync(path.join(distDir, 'robots.txt'), buildRobotsTxt(origin), 'utf8');
+  fs.writeFileSync(path.join(distDir, 'llms.txt'), buildLlmsTxt(origin), 'utf8');
+  fs.writeFileSync(path.join(distDir, 'llms-full.txt'), buildLlmsFullTxt(origin), 'utf8');
+
+  console.log(
+    `[seo] Generated ${writtenCount} HTML pages (${indexableSEO.length} indexable), sitemap.xml, robots.txt, llms.txt, llms-full.txt` +
+      (origin ? ` for ${origin}` : ' (relative URLs; set SITE_URL or deploy on Vercel for absolute URLs)')
+  );
+}
+
+main();

@@ -205,7 +205,7 @@ export function SidequestGenerator({
           {generator.results.map(({ d, reasons }) => (
             <a
               key={d.id}
-              href={`#/discover/${d.slug}`}
+              href={`/${d.category}/${d.slug}`}
               className="bg-charcoal-elevated border border-soft-warm-grey/25 p-gutter-md hover:border-warm-ivory transition-colors duration-state-change flex flex-col justify-between"
             >
               <div>

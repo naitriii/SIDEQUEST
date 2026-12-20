@@ -1,8 +1,10 @@
 import { ArchivalImage } from '../components/ArchivalImage';
 import { DiscoveryCard } from '../components/Cards';
-import { CATEGORIES, DISCOVERIES } from '../data/content';
+import { CATEGORIES, COLLECTIONS, DISCOVERIES, JOURNAL } from '../data/content';
+import { LOCATIONS } from '../data/locations';
 import type { CategoryId, FilterState, SavedItemType, UserLocation } from '../types';
 import { filterDiscoveries, getCityObj } from '../utils/geo';
+import { CATEGORY_SEO, getCityPath, getCollectionPath, getJournalPath } from '../utils/seo';
 
 interface DiscoverPageProps {
   forcedCatId: CategoryId | null;
@@ -40,7 +42,7 @@ export function DiscoverPage({
           <div className="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin py-section-sm lg:py-section-md grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
             <div className="lg:col-span-7 flex flex-col gap-gutter-md">
               <nav aria-label="Breadcrumb" className="font-label text-label-sm uppercase text-soft-warm-grey">
-                <a href="#/" className="hover:text-warm-ivory">
+                <a href="/" className="hover:text-warm-ivory">
                   Home
                 </a>{' '}
                 / <span className="text-warm-ivory">{cat.name}</span>
@@ -57,13 +59,13 @@ export function DiscoverPage({
                 {cat.name}
               </h1>
               <p className="font-body text-body-lg text-dark-on-surface-variant max-w-xl">
-                {cat.tagline}
+                {CATEGORY_SEO[cat.id].editorialLead}
               </p>
               <div className="flex flex-wrap gap-gutter-xs pt-gutter-sm border-t border-charcoal-elevated">
                 {CATEGORIES.map((other) => (
                   <a
                     key={other.id}
-                    href={`#${other.route}`}
+                    href={other.route}
                     className={`px-3 py-1 border font-label text-label-sm uppercase whitespace-nowrap ${
                       other.id === cat.id
                         ? 'border-warm-ivory bg-warm-ivory text-near-black'
@@ -91,7 +93,7 @@ export function DiscoverPage({
         <section className="bg-light-surface py-section-sm border-b border-soft-warm-grey">
           <div className="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin">
             <nav aria-label="Breadcrumb" className="font-label text-label-sm uppercase text-olive-ink mb-gutter-md">
-              <a href="#/" className="hover:text-deep-burgundy">
+              <a href="/" className="hover:text-deep-burgundy">
                 Home
               </a>{' '}
               / <span className="text-near-black">Discover</span>
@@ -302,6 +304,109 @@ export function DiscoverPage({
               </button>
             </div>
           )}
+          {/* Topic-Cluster Internal Links */}
+          {(() => {
+            const worldItems = cat
+              ? DISCOVERIES.filter((d) => d.category === cat.id)
+              : DISCOVERIES;
+            const worldIds = new Set(worldItems.map((d) => d.id));
+            const relatedCollections = COLLECTIONS.filter((col) =>
+              col.discoveryIds.some((id) => worldIds.has(id))
+            ).slice(0, 5);
+            const relatedEssays = JOURNAL.filter((j) =>
+              j.relatedDiscoveryIds.some((id) => worldIds.has(id))
+            );
+            const cityLinks = Array.from(
+              new Map(
+                worldItems
+                  .filter(
+                    (d) =>
+                      !d.isOnline &&
+                      LOCATIONS[d.country]?.states[d.state]?.cities.some(
+                        (ci) => ci.name === d.city
+                      )
+                  )
+                  .map((d) => [d.city, { city: d.city, href: getCityPath(d.country, d.state, d.city) }])
+              ).values()
+            ).slice(0, 6);
+
+            return (
+              <div className="mt-section-sm pt-gutter-xl border-t border-near-black grid grid-cols-1 md:grid-cols-3 gap-gutter-xl">
+                <div>
+                  <h2 className="font-label text-label-sm uppercase text-deep-burgundy mb-gutter-sm">
+                    Related Collections
+                  </h2>
+                  <ul className="divide-y divide-soft-warm-grey border-t border-soft-warm-grey">
+                    {relatedCollections.map((col) => (
+                      <li key={col.id} className="py-2">
+                        <a
+                          href={getCollectionPath(col.title)}
+                          className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline"
+                        >
+                          {col.title}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <h2 className="font-label text-label-sm uppercase text-deep-burgundy mb-gutter-sm">
+                    From the Journal
+                  </h2>
+                  <ul className="divide-y divide-soft-warm-grey border-t border-soft-warm-grey">
+                    {relatedEssays.map((j) => (
+                      <li key={j.id} className="py-2">
+                        <a
+                          href={getJournalPath(j)}
+                          className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline"
+                        >
+                          {j.title}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <h2 className="font-label text-label-sm uppercase text-deep-burgundy mb-gutter-sm">
+                    {cityLinks.length > 0 ? 'Featured Cities' : 'Browse Worlds'}
+                  </h2>
+                  <ul className="divide-y divide-soft-warm-grey border-t border-soft-warm-grey">
+                    {cityLinks.length > 0
+                      ? cityLinks.map((cl) => (
+                          <li key={cl.city} className="py-2">
+                            <a
+                              href={cl.href}
+                              className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline"
+                            >
+                              Things to do in {cl.city}
+                            </a>
+                          </li>
+                        ))
+                      : CATEGORIES.map((c) => (
+                          <li key={c.id} className="py-2">
+                            <a
+                              href={c.route}
+                              className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline"
+                            >
+                              {c.num} · {c.name}
+                            </a>
+                          </li>
+                        ))}
+                    <li className="py-2">
+                      <a
+                        href="/locations"
+                        className="font-label text-label-sm uppercase text-olive-ink hover:text-deep-burgundy"
+                      >
+                        All Locations →
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </section>
     </div>

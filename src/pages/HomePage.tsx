@@ -101,14 +101,14 @@ export function HomePage({
             </div>
             <div className="flex flex-wrap gap-gutter-sm">
               <a
-                href="#/discover"
+                href="/discover"
                 className="px-gutter-lg py-2.5 border border-near-black font-label text-label-sm uppercase tracking-widest text-near-black hover:bg-near-black hover:text-warm-ivory transition-colors duration-state-change whitespace-nowrap"
               >
                 Full Archive (25)
               </a>
               {!location.isGlobal && (
                 <a
-                  href={`#/${citySlug}`}
+                  href={`/locations/${citySlug}`}
                   className="px-gutter-lg py-2.5 border border-soft-warm-grey bg-ivory-elevated font-label text-label-sm uppercase tracking-widest text-olive-ink hover:border-near-black whitespace-nowrap"
                 >
                   {location.city} Guide →
@@ -139,7 +139,7 @@ export function HomePage({
               </h2>
             </div>
             <a
-              href="#/discover"
+              href="/discover"
               className="font-label text-label-sm uppercase text-deep-burgundy underline underline-offset-4 whitespace-nowrap"
             >
               Open Filter Workbench →
@@ -171,7 +171,7 @@ export function HomePage({
               </h2>
             </div>
             <a
-              href="#/location"
+              href="/locations"
               className="font-label text-label-sm uppercase text-deep-burgundy underline underline-offset-4 whitespace-nowrap"
             >
               Browse by Location →
@@ -181,7 +181,7 @@ export function HomePage({
             {CATEGORIES.map((c) => (
               <a
                 key={c.id}
-                href={`#${c.route}`}
+                href={c.route}
                 className="group py-gutter-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center hover:bg-ivory-elevated px-2 transition-colors duration-state-change"
               >
                 <span className="md:col-span-1 font-label text-label-sm text-deep-burgundy tabular-nums">
@@ -232,7 +232,7 @@ export function HomePage({
               </h2>
             </div>
             <a
-              href="#/trips"
+              href="/trips"
               className="font-label text-label-sm uppercase text-deep-burgundy underline underline-offset-4 whitespace-nowrap"
             >
               Compare All Trips →
@@ -258,7 +258,7 @@ export function HomePage({
                   Curated Collections
                 </h3>
                 <a
-                  href="#/collections"
+                  href="/collections"
                   className="font-label text-label-sm uppercase text-deep-burgundy underline underline-offset-4"
                 >
                   All 10 →
@@ -268,7 +268,7 @@ export function HomePage({
                 {COLLECTIONS.slice(0, 6).map((c, idx) => (
                   <a
                     key={c.id}
-                    href={`#/collections/${slugify(c.title)}`}
+                    href={`/collections/${slugify(c.title)}`}
                     className="py-3 flex items-center justify-between gap-gutter-md hover:text-deep-burgundy"
                   >
                     <span className="font-body text-body-md text-near-black">
@@ -290,7 +290,7 @@ export function HomePage({
                   Editorial Journal
                 </h3>
                 <a
-                  href="#/journal"
+                  href="/journal"
                   className="font-label text-label-sm uppercase text-deep-burgundy underline underline-offset-4"
                 >
                   Read All →
@@ -298,7 +298,7 @@ export function HomePage({
               </div>
               <div className="divide-y divide-soft-warm-grey border-t border-soft-warm-grey">
                 {JOURNAL.map((j) => (
-                  <a key={j.id} href={`#/journal/${j.slug}`} className="py-3 block group">
+                  <a key={j.id} href={`/journal/${j.slug}`} className="py-3 block group">
                     <span className="font-label text-label-sm uppercase text-deep-burgundy">
                       {j.category} · {j.readTime}
                     </span>
@@ -323,7 +323,7 @@ export function HomePage({
             </h2>
           </div>
           <a
-            href="#/discover"
+            href="/discover"
             className="px-gutter-xl py-3 bg-deep-burgundy text-warm-ivory font-label text-label-lg uppercase tracking-widest hover:bg-warm-ivory hover:text-near-black transition-colors duration-state-change whitespace-nowrap"
           >
             Start Exploring

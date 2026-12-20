@@ -58,7 +58,7 @@ export function Header({
           <div className="flex flex-wrap items-center justify-between py-2.5 border-b border-soft-warm-grey/60 gap-gutter-sm">
             <div className="flex items-center gap-gutter-md">
               <a
-                href="#/"
+                href="/"
                 className="font-headline text-headline-sm sm:text-headline-md tracking-tight text-near-black hover:text-deep-burgundy transition-colors duration-state-change whitespace-nowrap shrink-0"
               >
                 SIDEQUEST
@@ -87,7 +87,7 @@ export function Header({
 
               {/* Search Trigger */}
               <a
-                href="#/search"
+                href="/search"
                 aria-label="Search SIDEQUEST"
                 className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 border border-soft-warm-grey bg-ivory-elevated text-near-black rounded-sm hover:border-deep-burgundy hover:text-deep-burgundy transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-deep-burgundy"
               >
@@ -96,7 +96,7 @@ export function Header({
 
               {/* Saved Trigger */}
               <a
-                href="#/saved"
+                href="/saved"
                 aria-label="Saved discoveries"
                 className="inline-flex items-center gap-gutter-xs px-gutter-sm sm:px-gutter-md h-9 sm:h-10 border border-soft-warm-grey bg-ivory-elevated text-near-black rounded-sm hover:border-deep-burgundy hover:text-deep-burgundy transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-deep-burgundy"
               >
@@ -132,7 +132,7 @@ export function Header({
                 return (
                   <a
                     key={item.route}
-                    href={`#${item.route}`}
+                    href={item.route}
                     className={`font-label text-label-sm uppercase whitespace-nowrap shrink-0 transition-colors duration-state-change ${
                       active
                         ? 'text-deep-burgundy font-bold'
@@ -150,7 +150,7 @@ export function Header({
                 return (
                   <a
                     key={item.route}
-                    href={`#${item.route}`}
+                    href={item.route}
                     className={`font-label text-label-sm uppercase whitespace-nowrap shrink-0 transition-colors duration-state-change ${
                       active
                         ? 'text-deep-burgundy font-bold'
@@ -187,7 +187,7 @@ export function Header({
               ].map((item) => (
                 <a
                   key={item.route}
-                  href={`#${item.route}`}
+                  href={item.route}
                   onClick={() => setMobileOpen(false)}
                   className={`font-label text-label-lg uppercase py-1 ${
                     isRouteActive(item.route) ? 'text-deep-burgundy font-bold' : item.cls

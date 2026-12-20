@@ -126,7 +126,7 @@ export function CuriosityCompass({
                     {pick.timeRequired} · {pick.budgetRange}
                   </span>
                   <a
-                    href={`#/${pick.category}/${pick.slug}`}
+                    href={`/${pick.category}/${pick.slug}`}
                     className="px-gutter-md py-2 bg-deep-burgundy text-warm-ivory font-label text-label-sm uppercase tracking-widest hover:bg-near-black transition-colors duration-state-change whitespace-nowrap"
                   >
                     Open Dossier →

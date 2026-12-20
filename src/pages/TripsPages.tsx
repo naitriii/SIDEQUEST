@@ -1,9 +1,12 @@
 import { ArchivalImage } from '../components/ArchivalImage';
-import { TripCard } from '../components/Cards';
-import { TRIPS } from '../data/content';
+import { DiscoveryCard, TripCard } from '../components/Cards';
+import { DISCOVERIES, TRIPS } from '../data/content';
+import { LOCATIONS } from '../data/locations';
 import type { SavedItemType } from '../types';
+import { getCityPath, getStatePath, TRIP_SUBPAGES } from '../utils/seo';
 
 interface TripsPageProps {
+  tripSubpage: string | null;
   tripTab: string;
   tripDeparture: string;
   compareTripIds: string[];
@@ -29,6 +32,7 @@ const TRIP_TABS = [
 const DEPARTURES = ['all', 'Mumbai', 'Bengaluru', 'New Delhi', 'Guwahati'];
 
 export function TripsPage({
+  tripSubpage,
   tripTab,
   tripDeparture,
   compareTripIds,
@@ -40,6 +44,7 @@ export function TripsPage({
   onClearCompare,
   onResetTrips,
 }: TripsPageProps) {
+  const subMeta = tripSubpage ? TRIP_SUBPAGES[tripSubpage] || null : null;
   const filteredTrips = TRIPS.filter((t) => {
     if (tripTab !== 'all' && t.tripCategory !== tripTab && !t.tags.includes(tripTab)) return false;
     if (tripDeparture !== 'all' && t.departureCity !== tripDeparture) return false;
@@ -52,16 +57,67 @@ export function TripsPage({
     <div className="sq-anim-stamp">
       <section className="bg-light-surface py-section-sm border-b border-soft-warm-grey">
         <div className="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin">
+          <nav aria-label="Breadcrumb" className="font-label text-label-sm uppercase text-olive-ink mb-gutter-md">
+            <a href="/" className="hover:text-deep-burgundy">
+              Home
+            </a>{' '}
+            /{' '}
+            {subMeta ? (
+              <>
+                <a href="/trips" className="hover:text-deep-burgundy">
+                  Trips
+                </a>{' '}
+                / <span className="text-near-black">{subMeta.tab}</span>
+              </>
+            ) : (
+              <span className="text-near-black">Trips</span>
+            )}
+          </nav>
           <span className="font-label text-label-sm uppercase text-deep-burgundy">
-            SIDEQUEST Trips
+            {subMeta ? `SIDEQUEST Trips · ${subMeta.tab}` : 'SIDEQUEST Trips'}
           </span>
           <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-near-black mt-1 mb-gutter-sm">
-            Journeys Worth Taking
+            {subMeta ? subMeta.h1 : 'Journeys Worth Taking'}
           </h1>
-          <p className="font-body text-body-lg text-light-on-surface-variant max-w-2xl">
-            SIDEQUEST is a discovery and comparison platform. We distinguish clearly between verified
-            third-party organisers and independently suggested weekend blueprints.
+          <p className="font-body text-body-lg text-light-on-surface-variant max-w-2xl mb-gutter-md">
+            {subMeta
+              ? subMeta.lead
+              : 'SIDEQUEST is a discovery and comparison platform. We distinguish clearly between verified third-party organisers and independently suggested weekend blueprints.'}
           </p>
+          <nav aria-label="Trip categories" className="flex flex-wrap gap-gutter-sm">
+            <a
+              href="/trips"
+              className={`font-label text-label-sm uppercase underline underline-offset-4 ${
+                !tripSubpage ? 'text-deep-burgundy font-bold' : 'text-olive-ink hover:text-near-black'
+              }`}
+            >
+              All Trips
+            </a>
+            <a
+              href="/trips/weekend-getaways"
+              className={`font-label text-label-sm uppercase underline underline-offset-4 ${
+                tripSubpage === 'weekend-getaways' ? 'text-deep-burgundy font-bold' : 'text-olive-ink hover:text-near-black'
+              }`}
+            >
+              Weekend Getaways
+            </a>
+            <a
+              href="/trips/group-trips"
+              className={`font-label text-label-sm uppercase underline underline-offset-4 ${
+                tripSubpage === 'group-trips' ? 'text-deep-burgundy font-bold' : 'text-olive-ink hover:text-near-black'
+              }`}
+            >
+              Group Trips
+            </a>
+            <a
+              href="/trips/organised-tours"
+              className={`font-label text-label-sm uppercase underline underline-offset-4 ${
+                tripSubpage === 'organised-tours' ? 'text-deep-burgundy font-bold' : 'text-olive-ink hover:text-near-black'
+              }`}
+            >
+              Organised Tours
+            </a>
+          </nav>
         </div>
       </section>
 
@@ -132,7 +188,7 @@ export function TripsPage({
                   {compared.map((c) => (
                     <tr key={c.id}>
                       <td className="py-2.5 pr-4 font-bold text-near-black">
-                        <a href={`#/trips/${c.slug}`} className="hover:text-deep-burgundy">
+                        <a href={`/trips/${c.slug}`} className="hover:text-deep-burgundy">
                           {c.title}
                         </a>
                       </td>
@@ -196,7 +252,7 @@ export function TripDetailPage({ slug, isSaved, onToggleSave }: TripDetailPagePr
       <section className="bg-light-surface py-section-lg text-center">
         <h1 className="font-headline text-headline-lg text-near-black mb-4">Trip not found</h1>
         <a
-          href="#/trips"
+          href="/trips"
           className="inline-block px-gutter-lg py-3 bg-deep-burgundy text-warm-ivory font-label text-label-lg uppercase"
         >
           Back to Trips
@@ -211,11 +267,11 @@ export function TripDetailPage({ slug, isSaved, onToggleSave }: TripDetailPagePr
     <article className="bg-light-surface py-gutter-lg sq-anim-stamp">
       <div className="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin">
         <nav aria-label="Breadcrumb" className="font-label text-label-sm uppercase text-olive-ink mb-gutter-lg">
-          <a href="#/" className="hover:text-deep-burgundy">
+          <a href="/" className="hover:text-deep-burgundy">
             Home
           </a>{' '}
           /{' '}
-          <a href="#/trips" className="hover:text-deep-burgundy">
+          <a href="/trips" className="hover:text-deep-burgundy">
             Trips
           </a>{' '}
           / <span className="text-near-black">{t.title}</span>
@@ -346,6 +402,77 @@ export function TripDetailPage({ slug, isSaved, onToggleSave }: TripDetailPagePr
             </div>
           </div>
         </div>
+        {/* Destination & Departure Internal Links */}
+        {(() => {
+          const destHasCity = Boolean(
+            LOCATIONS[t.country]?.states[t.state]?.cities.some((ci) => ci.name === t.city)
+          );
+          const destHasState = Boolean(LOCATIONS[t.country]?.states[t.state]);
+          const depEntry = Object.entries(LOCATIONS[t.country]?.states || {}).find(([, sData]) =>
+            sData.cities.some((ci) => ci.name === t.departureCity)
+          );
+          const relatedDiscoveries = DISCOVERIES.filter(
+            (d) => !d.isOnline && (d.city === t.city || d.state === t.state || d.city === t.departureCity)
+          ).slice(0, 3);
+
+          return (
+            <div className="pt-section-sm border-t border-near-black space-y-gutter-xl">
+              <div className="flex flex-wrap items-center gap-gutter-md">
+                <span className="font-label text-label-sm uppercase text-deep-burgundy">
+                  Explore Connected Guides:
+                </span>
+                {destHasCity && (
+                  <a
+                    href={getCityPath(t.country, t.state, t.city)}
+                    className="font-body text-body-sm text-near-black underline underline-offset-4 hover:text-deep-burgundy"
+                  >
+                    {t.city} Guide
+                  </a>
+                )}
+                {destHasState && (
+                  <a
+                    href={getStatePath(t.country, t.state)}
+                    className="font-body text-body-sm text-near-black underline underline-offset-4 hover:text-deep-burgundy"
+                  >
+                    {t.state}
+                  </a>
+                )}
+                {depEntry && (
+                  <a
+                    href={getCityPath(t.country, depEntry[0], t.departureCity)}
+                    className="font-body text-body-sm text-near-black underline underline-offset-4 hover:text-deep-burgundy"
+                  >
+                    Departing from {t.departureCity}
+                  </a>
+                )}
+                <a
+                  href="/trips"
+                  className="font-body text-body-sm text-olive-ink underline underline-offset-4 hover:text-deep-burgundy"
+                >
+                  Compare All Trips
+                </a>
+              </div>
+
+              {relatedDiscoveries.length > 0 && (
+                <div>
+                  <h2 className="font-headline text-headline-md text-near-black mb-gutter-lg">
+                    Related Experiences Along This Route
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+                    {relatedDiscoveries.map((d) => (
+                      <DiscoveryCard
+                        key={d.id}
+                        discovery={d}
+                        saved={isSaved('discovery', d.id)}
+                        onToggleSave={onToggleSave}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </div>
     </article>
   );

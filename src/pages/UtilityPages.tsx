@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { DiscoveryCard, TripCard } from '../components/Cards';
-import { COLLECTIONS, DISCOVERIES, JOURNAL, TRIPS } from '../data/content';
+import { CATEGORIES, COLLECTIONS, DISCOVERIES, JOURNAL, TRIPS } from '../data/content';
 import { LOCATIONS } from '../data/locations';
 import type { SavedItem, SavedItemType, UserLocation } from '../types';
 import { slugify } from '../utils/geo';
@@ -32,6 +32,58 @@ export function AboutPage() {
             an editorial suggestion.
           </p>
         </div>
+
+        <div className="mt-section-sm pt-gutter-xl border-t border-near-black grid grid-cols-1 sm:grid-cols-2 gap-gutter-xl">
+          <div>
+            <h2 className="font-label text-label-sm uppercase text-deep-burgundy mb-gutter-sm">
+              Five Worlds
+            </h2>
+            <ul className="divide-y divide-soft-warm-grey border-t border-soft-warm-grey">
+              {CATEGORIES.map((c) => (
+                <li key={c.id} className="py-2">
+                  <a
+                    href={c.route}
+                    className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline"
+                  >
+                    {c.num} · {c.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h2 className="font-label text-label-sm uppercase text-deep-burgundy mb-gutter-sm">
+              Explore the Archive
+            </h2>
+            <ul className="divide-y divide-soft-warm-grey border-t border-soft-warm-grey">
+              <li className="py-2">
+                <a href="/discover" className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline">
+                  All 25 Discoveries
+                </a>
+              </li>
+              <li className="py-2">
+                <a href="/trips" className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline">
+                  Trips &amp; Weekend Getaways
+                </a>
+              </li>
+              <li className="py-2">
+                <a href="/collections" className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline">
+                  Curated Collections
+                </a>
+              </li>
+              <li className="py-2">
+                <a href="/journal" className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline">
+                  The SIDEQUEST Journal
+                </a>
+              </li>
+              <li className="py-2">
+                <a href="/locations" className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline">
+                  Locations Directory
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -52,7 +104,7 @@ export function SavedPage({ saved, onToggleSave }: SavedPageProps) {
               ...s,
               title: d.title,
               meta: `${d.category} · ${d.isOnline ? 'Online' : d.city}`,
-              href: `#/${d.category}/${d.slug}`,
+              href: `/${d.category}/${d.slug}`,
             }
           : null;
       }
@@ -63,7 +115,7 @@ export function SavedPage({ saved, onToggleSave }: SavedPageProps) {
               ...s,
               title: t.title,
               meta: `Trip · ${t.days}D/${t.nights}N`,
-              href: `#/trips/${t.slug}`,
+              href: `/trips/${t.slug}`,
             }
           : null;
       }
@@ -74,7 +126,7 @@ export function SavedPage({ saved, onToggleSave }: SavedPageProps) {
               ...s,
               title: c.title,
               meta: `Collection · ${c.discoveryIds.length} entries`,
-              href: `#/collections/${slugify(c.title)}`,
+              href: `/collections/${slugify(c.title)}`,
             }
           : null;
       }
@@ -85,7 +137,7 @@ export function SavedPage({ saved, onToggleSave }: SavedPageProps) {
               ...s,
               title: j.title,
               meta: `Journal · ${j.readTime}`,
-              href: `#/journal/${j.slug}`,
+              href: `/journal/${j.slug}`,
             }
           : null;
       }
@@ -145,7 +197,7 @@ export function SavedPage({ saved, onToggleSave }: SavedPageProps) {
               required.
             </p>
             <a
-              href="#/discover"
+              href="/discover"
               className="inline-block px-gutter-lg py-3 bg-deep-burgundy text-warm-ivory font-label text-label-lg uppercase tracking-widest"
             >
               Explore Discoveries
@@ -186,6 +238,9 @@ export function SearchPage({
   onToggleCompare,
 }: SearchPageProps) {
   const [inputVal, setInputVal] = useState(query);
+  useEffect(() => {
+    setInputVal(query);
+  }, [query]);
   const q = query.trim();
   const ql = q.toLowerCase();
 
@@ -320,7 +375,7 @@ export function SearchPage({
                   {matchedJournal.map((j) => (
                     <a
                       key={j.id}
-                      href={`#/journal/${j.slug}`}
+                      href={`/journal/${j.slug}`}
                       className="block border border-soft-warm-grey bg-ivory-elevated p-gutter-md font-headline text-headline-sm hover:border-deep-burgundy"
                     >
                       {j.title}
@@ -350,7 +405,7 @@ export function LocationIndexPage() {
           {Object.entries(LOCATIONS).map(([country, cData]) => (
             <div key={country} className="border-t border-near-black pt-gutter-lg">
               <h2 className="font-headline text-headline-lg text-near-black mb-gutter-md">
-                <a href={`#/locations/${slugify(country)}`} className="hover:text-deep-burgundy">
+                <a href={`/locations/${slugify(country)}`} className="hover:text-deep-burgundy">
                   {country}
                 </a>
               </h2>
@@ -359,7 +414,7 @@ export function LocationIndexPage() {
                   <div key={st}>
                     <h3 className="font-label text-label-sm uppercase text-deep-burgundy mb-2">
                       <a
-                        href={`#/locations/${slugify(country)}/${slugify(st)}`}
+                        href={`/locations/${slugify(country)}/${slugify(st)}`}
                         className="hover:underline"
                       >
                         {st}
@@ -369,7 +424,7 @@ export function LocationIndexPage() {
                       {sData.cities.map((ci) => (
                         <li key={ci.name}>
                           <a
-                            href={`#/locations/${slugify(country)}/${slugify(st)}/${slugify(
+                            href={`/locations/${slugify(country)}/${slugify(st)}/${slugify(
                               ci.name
                             )}`}
                             className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline"
@@ -410,11 +465,11 @@ export function CountryPage({
       <section className="bg-dark-surface text-warm-ivory py-section-sm border-b border-charcoal-elevated">
         <div className="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin">
           <nav aria-label="Breadcrumb" className="font-label text-label-sm uppercase text-soft-warm-grey mb-gutter-md">
-            <a href="#/" className="hover:text-warm-ivory">
+            <a href="/" className="hover:text-warm-ivory">
               Home
             </a>{' '}
             /{' '}
-            <a href="#/location" className="hover:text-warm-ivory">
+            <a href="/locations" className="hover:text-warm-ivory">
               Locations
             </a>{' '}
             / <span className="text-warm-ivory">{country}</span>
@@ -434,7 +489,7 @@ export function CountryPage({
             {Object.keys(cData.states).map((st) => (
               <a
                 key={st}
-                href={`#/locations/${cSlug}/${slugify(st)}`}
+                href={`/locations/${cSlug}/${slugify(st)}`}
                 className="px-gutter-md py-2 border border-soft-warm-grey bg-ivory-elevated font-label text-label-sm uppercase hover:border-near-black"
               >
                 {st}
@@ -478,11 +533,11 @@ export function StatePage({
       <section className="bg-dark-surface text-warm-ivory py-section-sm border-b border-charcoal-elevated">
         <div className="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin">
           <nav aria-label="Breadcrumb" className="font-label text-label-sm uppercase text-soft-warm-grey mb-gutter-md">
-            <a href="#/" className="hover:text-warm-ivory">
+            <a href="/" className="hover:text-warm-ivory">
               Home
             </a>{' '}
             /{' '}
-            <a href={`#/locations/${cSlug}`} className="hover:text-warm-ivory">
+            <a href={`/locations/${cSlug}`} className="hover:text-warm-ivory">
               {country}
             </a>{' '}
             / <span className="text-warm-ivory">{st}</span>
@@ -501,7 +556,7 @@ export function StatePage({
             {sData.cities.map((ci) => (
               <a
                 key={ci.name}
-                href={`#/locations/${cSlug}/${sSlug}/${slugify(ci.name)}`}
+                href={`/locations/${cSlug}/${sSlug}/${slugify(ci.name)}`}
                 className="px-gutter-md py-2 border border-near-black bg-ivory-elevated font-label text-label-sm uppercase hover:bg-near-black hover:text-warm-ivory"
               >
                 {ci.name}
@@ -579,15 +634,15 @@ export function CityPage({
       <section className="bg-dark-surface text-warm-ivory py-section-sm lg:py-section-lg border-b border-charcoal-elevated">
         <div className="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin">
           <nav aria-label="Breadcrumb" className="font-label text-label-sm uppercase text-soft-warm-grey mb-gutter-md">
-            <a href="#/" className="hover:text-warm-ivory">
+            <a href="/" className="hover:text-warm-ivory">
               Home
             </a>{' '}
             /{' '}
-            <a href={`#/locations/${cSlug}`} className="hover:text-warm-ivory">
+            <a href={`/locations/${cSlug}`} className="hover:text-warm-ivory">
               {country}
             </a>{' '}
             /{' '}
-            <a href={`#/locations/${cSlug}/${sSlug}`} className="hover:text-warm-ivory">
+            <a href={`/locations/${cSlug}/${sSlug}`} className="hover:text-warm-ivory">
               {st}
             </a>{' '}
             / <span className="text-warm-ivory">{city.name}</span>
@@ -674,6 +729,55 @@ export function CityPage({
               </div>
             </div>
           )}
+
+          {cityDiscoveries.length === 0 && (
+            <div className="pt-section-sm border-t border-soft-warm-grey">
+              <h2 className="font-headline text-headline-lg text-near-black mb-gutter-lg">
+                Try Anywhere From {city.name} (Online &amp; DIY)
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+                {DISCOVERIES.filter((d) => d.isOnline).slice(0, 3).map((d) => (
+                  <DiscoveryCard
+                    key={d.id}
+                    discovery={d}
+                    saved={isSaved('discovery', d.id)}
+                    onToggleSave={onToggleSave}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(() => {
+            const nearbyCities = (LOCATIONS[country]?.states[st]?.cities || []).filter(
+              (ci) => ci.name !== city.name
+            );
+            if (nearbyCities.length === 0) return null;
+            return (
+              <div className="pt-gutter-xl border-t border-near-black">
+                <h2 className="font-label text-label-sm uppercase text-deep-burgundy mb-gutter-sm">
+                  Other Cities in {st}
+                </h2>
+                <div className="flex flex-wrap gap-gutter-sm">
+                  {nearbyCities.map((ci) => (
+                    <a
+                      key={ci.name}
+                      href={`/locations/${cSlug}/${sSlug}/${slugify(ci.name)}`}
+                      className="px-gutter-md py-2 border border-soft-warm-grey bg-ivory-elevated font-label text-label-sm uppercase hover:border-near-black"
+                    >
+                      {ci.name}
+                    </a>
+                  ))}
+                  <a
+                    href={`/locations/${cSlug}/${sSlug}`}
+                    className="px-gutter-md py-2 font-label text-label-sm uppercase text-deep-burgundy underline underline-offset-4"
+                  >
+                    All of {st} →
+                  </a>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </section>
     </div>
@@ -691,7 +795,7 @@ export function NotFoundPage() {
           That path isn&apos;t in our archive yet.
         </p>
         <a
-          href="#/"
+          href="/"
           className="inline-block px-gutter-lg py-3 bg-deep-burgundy text-warm-ivory font-label text-label-lg uppercase"
         >
           Return Home

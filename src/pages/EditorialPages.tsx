@@ -5,6 +5,12 @@ import { COLLECTIONS, DISCOVERIES, JOURNAL } from '../data/content';
 import type { SavedItemType } from '../types';
 import { slugify } from '../utils/geo';
 
+function journalIsoDate(label: string): string {
+  if (/december\s+2026/i.test(label)) return '2026-12-01';
+  if (/november\s+2026/i.test(label)) return '2026-11-15';
+  return '2026-12-20';
+}
+
 interface CollectionsPageProps {
   view: 'grid' | 'index';
   isSaved: (type: SavedItemType, id: string) => boolean;
@@ -63,7 +69,7 @@ export function CollectionsPage({
             {COLLECTIONS.map((c, idx) => (
               <a
                 key={c.id}
-                href={`#/collections/${slugify(c.title)}`}
+                href={`/collections/${slugify(c.title)}`}
                 className="group py-gutter-md grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center hover:bg-ivory-elevated px-2 transition-colors duration-state-change"
               >
                 <span className="md:col-span-1 font-label text-label-sm text-olive-ink tabular-nums">
@@ -113,7 +119,7 @@ export function CollectionsPage({
                       </button>
                     </div>
                     <h2 className="font-headline text-headline-md text-near-black mb-1">
-                      <a href={`#/collections/${colSlug}`} className="hover:text-deep-burgundy">
+                      <a href={`/collections/${colSlug}`} className="hover:text-deep-burgundy">
                         {c.title}
                       </a>
                     </h2>
@@ -124,7 +130,7 @@ export function CollectionsPage({
                       {items.map((d) => (
                         <li key={d.id} className="py-2 flex items-center justify-between gap-2">
                           <a
-                            href={`#/${d.category}/${d.slug}`}
+                            href={`/${d.category}/${d.slug}`}
                             className="font-body text-body-sm text-near-black hover:text-deep-burgundy"
                           >
                             {d.title}
@@ -138,7 +144,7 @@ export function CollectionsPage({
                   </div>
                   <div className="pt-gutter-sm border-t border-soft-warm-grey">
                     <a
-                      href={`#/collections/${colSlug}`}
+                      href={`/collections/${colSlug}`}
                       className="font-label text-label-sm uppercase text-deep-burgundy hover:underline"
                     >
                       Open Full Collection →
@@ -191,11 +197,11 @@ export function CollectionDetailPage({
       <section className="bg-dark-surface text-warm-ivory py-section-sm border-b border-charcoal-elevated">
         <div className="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin">
           <nav aria-label="Breadcrumb" className="font-label text-label-sm uppercase text-soft-warm-grey mb-gutter-md">
-            <a href="#/" className="hover:text-warm-ivory">
+            <a href="/" className="hover:text-warm-ivory">
               Home
             </a>{' '}
             /{' '}
-            <a href="#/collections" className="hover:text-warm-ivory">
+            <a href="/collections" className="hover:text-warm-ivory">
               Collections
             </a>{' '}
             / <span className="text-warm-ivory">{c.title}</span>
@@ -238,6 +244,23 @@ export function CollectionDetailPage({
               />
             ))}
           </div>
+          <div className="mt-section-sm pt-gutter-xl border-t border-near-black">
+            <h2 className="font-label text-label-sm uppercase text-deep-burgundy mb-gutter-md">
+              More Curated Collections
+            </h2>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-gutter-lg gap-y-2">
+              {COLLECTIONS.filter((other) => other.id !== c.id).slice(0, 6).map((other) => (
+                <li key={other.id}>
+                  <a
+                    href={`/collections/${slugify(other.title)}`}
+                    className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline"
+                  >
+                    {other.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
     </div>
@@ -260,7 +283,7 @@ export function JournalPage() {
               key={j.id}
               className="border border-soft-warm-grey bg-ivory-elevated flex flex-col overflow-hidden"
             >
-              <a href={`#/journal/${j.slug}`} className="aspect-[16/10] overflow-hidden bg-light-surface-container">
+              <a href={`/journal/${j.slug}`} className="aspect-[16/10] overflow-hidden bg-light-surface-container">
                 <ArchivalImage
                   src={j.image}
                   alt={j.imageAlt}
@@ -270,10 +293,10 @@ export function JournalPage() {
               <div className="p-gutter-lg flex flex-col gap-gutter-sm flex-1 justify-between">
                 <div>
                   <span className="font-label text-label-sm uppercase text-olive-ink">
-                    {j.category} · {j.readTime}
+                    {j.category} · <time dateTime={journalIsoDate(j.date)}>{j.date}</time> · {j.readTime}
                   </span>
                   <h2 className="font-headline text-headline-sm text-near-black mt-1 mb-2">
-                    <a href={`#/journal/${j.slug}`} className="hover:text-deep-burgundy">
+                    <a href={`/journal/${j.slug}`} className="hover:text-deep-burgundy">
                       {j.title}
                     </a>
                   </h2>
@@ -282,7 +305,7 @@ export function JournalPage() {
                   </p>
                 </div>
                 <a
-                  href={`#/journal/${j.slug}`}
+                  href={`/journal/${j.slug}`}
                   className="font-label text-label-sm uppercase text-deep-burgundy hover:underline"
                 >
                   Read Article →
@@ -326,7 +349,7 @@ export function JournalDetailPage({
       <section className="bg-light-surface py-section-lg text-center">
         <h1 className="font-headline text-headline-lg text-near-black mb-4">Article not found</h1>
         <a
-          href="#/journal"
+          href="/journal"
           className="inline-block px-gutter-lg py-3 bg-deep-burgundy text-warm-ivory font-label text-label-lg uppercase"
         >
           Back to Journal
@@ -351,17 +374,17 @@ export function JournalDetailPage({
       <article className="bg-light-surface py-section-sm sq-anim-manuscript">
         <div className="max-w-[900px] mx-auto px-gutter-md">
           <nav aria-label="Breadcrumb" className="font-label text-label-sm uppercase text-olive-ink mb-gutter-lg">
-            <a href="#/" className="hover:text-deep-burgundy">
+            <a href="/" className="hover:text-deep-burgundy">
               Home
             </a>{' '}
             /{' '}
-            <a href="#/journal" className="hover:text-deep-burgundy">
+            <a href="/journal" className="hover:text-deep-burgundy">
               Journal
             </a>{' '}
             / <span className="text-near-black">{j.title}</span>
           </nav>
           <span className="font-label text-label-sm uppercase text-deep-burgundy">
-            {j.category} · {j.date} · {j.readTime}
+            {j.category} · <time dateTime={journalIsoDate(j.date)}>{j.date}</time> · {j.readTime}
           </span>
           <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-near-black mt-2 mb-gutter-lg">
             {j.title}
@@ -402,7 +425,7 @@ export function JournalDetailPage({
               {saved ? 'Saved Article' : 'Save Article'}
             </button>
             <a
-              href="#/journal"
+              href="/journal"
               className="font-label text-label-sm uppercase text-deep-burgundy hover:underline"
             >
               Back to Journal →
@@ -425,6 +448,23 @@ export function JournalDetailPage({
               </div>
             </div>
           )}
+          <div className="mt-section-sm pt-gutter-xl border-t border-near-black">
+            <h2 className="font-label text-label-sm uppercase text-deep-burgundy mb-gutter-md">
+              Continue Reading
+            </h2>
+            <ul className="space-y-2">
+              {JOURNAL.filter((other) => other.id !== j.id).map((other) => (
+                <li key={other.id}>
+                  <a
+                    href={`/journal/${other.slug}`}
+                    className="font-headline text-headline-sm text-near-black hover:text-deep-burgundy hover:underline"
+                  >
+                    {other.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </article>
     </>

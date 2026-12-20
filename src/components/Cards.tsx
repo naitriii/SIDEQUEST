@@ -16,7 +16,7 @@ export function DiscoveryCard({ discovery: d, saved, onToggleSave }: DiscoveryCa
   return (
     <article className="group flex flex-col border border-soft-warm-grey bg-ivory-elevated rounded-none overflow-hidden transition-colors duration-state-change hover:border-near-black h-full">
       <a
-        href={`#/discover/${d.slug}`}
+        href={`/${d.category}/${d.slug}`}
         className="block aspect-[4/3] w-full overflow-hidden bg-light-surface-container relative"
       >
         <ArchivalImage
@@ -37,7 +37,7 @@ export function DiscoveryCard({ discovery: d, saved, onToggleSave }: DiscoveryCa
           </div>
           <h3 className="font-headline text-headline-sm text-near-black mb-gutter-xs">
             <a
-              href={`#/discover/${d.slug}`}
+              href={`/${d.category}/${d.slug}`}
               className="hover:text-deep-burgundy transition-colors duration-state-change"
             >
               {d.title}
@@ -96,7 +96,7 @@ export function TripCard({
   return (
     <article className="flex flex-col border border-soft-warm-grey bg-ivory-elevated rounded-none overflow-hidden h-full">
       <a
-        href={`#/trips/${t.slug}`}
+        href={`/trips/${t.slug}`}
         className="block aspect-[16/10] w-full overflow-hidden bg-light-surface-container"
       >
         <ArchivalImage
@@ -116,7 +116,7 @@ export function TripCard({
             </span>
           </div>
           <h3 className="font-headline text-headline-sm text-near-black mb-gutter-xs">
-            <a href={`#/trips/${t.slug}`} className="hover:text-deep-burgundy">
+            <a href={`/trips/${t.slug}`} className="hover:text-deep-burgundy">
               {t.title}
             </a>
           </h3>
@@ -134,7 +134,7 @@ export function TripCard({
           </div>
           <div className="flex items-center justify-between gap-gutter-sm">
             <a
-              href={`#/trips/${t.slug}`}
+              href={`/trips/${t.slug}`}
               className="px-gutter-md py-2 bg-deep-burgundy text-warm-ivory font-label text-label-sm uppercase tracking-widest hover:bg-near-black transition-colors duration-state-change whitespace-nowrap"
             >
               View Itinerary

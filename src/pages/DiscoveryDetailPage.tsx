@@ -1,7 +1,16 @@
 import { ArchivalImage } from '../components/ArchivalImage';
 import { DiscoveryCard } from '../components/Cards';
-import { CATEGORIES, DISCOVERIES } from '../data/content';
+import { CATEGORIES, COLLECTIONS, DISCOVERIES, JOURNAL, TRIPS } from '../data/content';
+import { LOCATIONS } from '../data/locations';
 import type { SavedItemType } from '../types';
+import {
+  getCityPath,
+  getCollectionPath,
+  getCountryPath,
+  getJournalPath,
+  getStatePath,
+  getTripPath,
+} from '../utils/seo';
 
 interface DiscoveryDetailPageProps {
   slug: string;
@@ -36,7 +45,7 @@ export function DiscoveryDetailPage({
             That path isn&apos;t in our archive yet.
           </p>
           <a
-            href="#/"
+            href="/"
             className="inline-block px-gutter-lg py-3 bg-deep-burgundy text-warm-ivory font-label text-label-lg uppercase"
           >
             Return Home
@@ -64,11 +73,11 @@ export function DiscoveryDetailPage({
     <article className="bg-light-surface sq-anim-dossier">
       <div className="max-w-[1360px] mx-auto px-gutter-md lg:px-page-margin py-gutter-lg">
         <nav aria-label="Breadcrumb" className="font-label text-label-sm uppercase text-olive-ink mb-gutter-lg">
-          <a href="#/" className="hover:text-deep-burgundy">
+          <a href="/" className="hover:text-deep-burgundy">
             Home
           </a>{' '}
           /{' '}
-          <a href={`#${cat ? cat.route : '/discover'}`} className="hover:text-deep-burgundy">
+          <a href={cat ? cat.route : '/discover'} className="hover:text-deep-burgundy">
             {cat ? cat.name : 'Discover'}
           </a>{' '}
           / <span className="text-near-black">{d.title}</span>
@@ -334,6 +343,146 @@ export function DiscoveryDetailPage({
             </div>
           </div>
         )}
+        {/* Contextual Internal Linking Cluster */}
+        {(() => {
+          const hasCityPage =
+            !d.isOnline &&
+            LOCATIONS[d.country]?.states[d.state]?.cities.some((ci) => ci.name === d.city);
+          const hasStatePage = !d.isOnline && Boolean(LOCATIONS[d.country]?.states[d.state]);
+          const hasCountryPage = !d.isOnline && Boolean(LOCATIONS[d.country]);
+          const containingCollections = COLLECTIONS.filter((col) =>
+            col.discoveryIds.includes(d.id)
+          );
+          const mentioningEssays = JOURNAL.filter((j) =>
+            j.relatedDiscoveryIds.includes(d.id)
+          );
+          const connectedTrips = !d.isOnline
+            ? TRIPS.filter(
+                (t) =>
+                  t.city === d.city ||
+                  t.departureCity === d.city ||
+                  t.state === d.state
+              )
+            : [];
+
+          return (
+            <div className="mt-section-sm pt-gutter-xl border-t border-near-black grid grid-cols-1 md:grid-cols-3 gap-gutter-xl">
+              <div>
+                <h2 className="font-label text-label-sm uppercase text-deep-burgundy mb-gutter-sm">
+                  Explore This World &amp; Area
+                </h2>
+                <ul className="divide-y divide-soft-warm-grey border-t border-soft-warm-grey">
+                  {cat && (
+                    <li className="py-2">
+                      <a
+                        href={cat.route}
+                        className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline"
+                      >
+                        All {cat.name}
+                      </a>
+                    </li>
+                  )}
+                  {hasCityPage && (
+                    <li className="py-2">
+                      <a
+                        href={getCityPath(d.country, d.state, d.city)}
+                        className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline"
+                      >
+                        {d.city} City Guide
+                      </a>
+                    </li>
+                  )}
+                  {hasStatePage && (
+                    <li className="py-2">
+                      <a
+                        href={getStatePath(d.country, d.state)}
+                        className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline"
+                      >
+                        Explore {d.state}
+                      </a>
+                    </li>
+                  )}
+                  {hasCountryPage && (
+                    <li className="py-2">
+                      <a
+                        href={getCountryPath(d.country)}
+                        className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline"
+                      >
+                        More in {d.country}
+                      </a>
+                    </li>
+                  )}
+                  {connectedTrips.map((t) => (
+                    <li key={t.id} className="py-2">
+                      <a
+                        href={getTripPath(t)}
+                        className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline"
+                      >
+                        Trip: {t.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div>
+                <h2 className="font-label text-label-sm uppercase text-deep-burgundy mb-gutter-sm">
+                  Featured In
+                </h2>
+                <ul className="divide-y divide-soft-warm-grey border-t border-soft-warm-grey">
+                  {containingCollections.map((col) => (
+                    <li key={col.id} className="py-2">
+                      <a
+                        href={getCollectionPath(col.title)}
+                        className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline"
+                      >
+                        Collection: {col.title}
+                      </a>
+                    </li>
+                  ))}
+                  {mentioningEssays.map((j) => (
+                    <li key={j.id} className="py-2">
+                      <a
+                        href={getJournalPath(j)}
+                        className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline"
+                      >
+                        Essay: {j.title}
+                      </a>
+                    </li>
+                  ))}
+                  {containingCollections.length === 0 && mentioningEssays.length === 0 && (
+                    <li className="py-2">
+                      <a
+                        href="/collections"
+                        className="font-body text-body-sm text-near-black hover:text-deep-burgundy hover:underline"
+                      >
+                        Browse All Curated Collections
+                      </a>
+                    </li>
+                  )}
+                </ul>
+              </div>
+
+              <div>
+                <h2 className="font-label text-label-sm uppercase text-deep-burgundy mb-gutter-sm">
+                  Related Topics
+                </h2>
+                <ul className="flex flex-wrap gap-x-gutter-md gap-y-2 border-t border-soft-warm-grey pt-gutter-sm">
+                  {d.tags.map((tag) => (
+                    <li key={tag}>
+                      <a
+                        href={`/search?q=${encodeURIComponent(tag)}`}
+                        className="font-label text-label-sm uppercase text-olive-ink underline underline-offset-4 hover:text-deep-burgundy"
+                      >
+                        {tag}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          );
+        })()}
       </div>
     </article>
   );

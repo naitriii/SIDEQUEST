@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { LocationModal } from './components/LocationModal';
-import { CATEGORIES, COLLECTIONS, DISCOVERIES, JOURNAL, MICRO_QUESTS, TRIPS } from './data/content';
+import { DISCOVERIES, MICRO_QUESTS } from './data/content';
 import { DiscoverPage } from './pages/DiscoverPage';
 import { DiscoveryDetailPage } from './pages/DiscoveryDetailPage';
 import {
@@ -37,17 +37,8 @@ import {
   DEFAULT_LOCATION,
   safeGet,
   safeSet,
-  setSEO,
-  slugify,
 } from './utils/geo';
-
-const CATEGORY_IDS: CategoryId[] = [
-  'experiences',
-  'hidden-worlds',
-  'niche-interests',
-  'creative-experiments',
-  'digital-rabbit-holes',
-];
+import { applyDocumentSEO, CATEGORY_IDS, resolvePageSEO } from './utils/seo';
 
 const INITIAL_FILTERS: FilterState = {
   category: 'all',
@@ -81,11 +72,30 @@ function getCompassPool(mood: CompassMood) {
   return DISCOVERIES;
 }
 
+function normalizePathname(raw: string): string {
+  const pathOnly = (raw || '/').split('?')[0];
+  return pathOnly.replace(/\/+$/, '') || '/';
+}
+
+function getInitialRoute(): { pathname: string; search: string } {
+  if (typeof window === 'undefined') return { pathname: '/', search: '' };
+  if (window.location.hash && window.location.hash.startsWith('#/')) {
+    const legacy = window.location.hash.slice(1);
+    const [legacyPath, legacyQuery = ''] = legacy.split('?');
+    const cleanPath = normalizePathname(legacyPath);
+    const cleanSearch = legacyQuery ? `?${legacyQuery}` : '';
+    window.history.replaceState(null, '', `${cleanPath}${cleanSearch}`);
+    return { pathname: cleanPath, search: cleanSearch };
+  }
+  return {
+    pathname: normalizePathname(window.location.pathname),
+    search: window.location.search || '',
+  };
+}
+
 export default function App() {
-  const [hashPath, setHashPath] = useState<string>(() => {
-    const raw = window.location.hash || '#/';
-    return raw.replace(/^#/, '') || '/';
-  });
+  const [route, setRoute] = useState<{ pathname: string; search: string }>(getInitialRoute);
+  const currentPath = route.pathname;
 
   const [location, setLocation] = useState<UserLocation>(() =>
     safeGet<UserLocation>('sq_location', DEFAULT_LOCATION)
@@ -104,10 +114,19 @@ export default function App() {
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [collectionsView, setCollectionsView] = useState<'grid' | 'index'>('grid');
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
-  const [tripTab, setTripTab] = useState<string>('all');
+  const [tripTab, setTripTab] = useState<string>(() => {
+    const p = route.pathname;
+    if (p === '/trips/group-trips') return 'Group Trips';
+    if (p === '/trips/weekend-getaways') return 'Weekend Getaways';
+    if (p === '/trips/organised-tours') return 'Organised Tours';
+    return 'all';
+  });
   const [tripDeparture, setTripDeparture] = useState<string>('all');
   const [compareTripIds, setCompareTripIds] = useState<string[]>([]);
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>(() => {
+    const params = new URLSearchParams(route.search);
+    return params.get('q') || '';
+  });
 
   const [compass, setCompass] = useState<{
     mood: CompassMood;
@@ -142,127 +161,104 @@ export default function App() {
     }, 2600);
   }, []);
 
-  // Listen to hash route changes
-  useEffect(() => {
-    const onHashChange = () => {
-      const raw = window.location.hash || '#/';
-      const next = raw.replace(/^#/, '') || '/';
-      setHashPath(next);
-
-      if (next === '/trips/group-trips') setTripTab('Group Trips');
-      else if (next === '/trips/weekend-getaways') setTripTab('Weekend Getaways');
-      else if (next === '/trips/organised-tours') setTripTab('Organised Tours');
-      else if (next === '/trips') setTripTab('all');
-
-      window.scrollTo(0, 0);
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+  const syncTripTabForPath = useCallback((nextPath: string) => {
+    if (nextPath === '/trips/group-trips') setTripTab('Group Trips');
+    else if (nextPath === '/trips/weekend-getaways') setTripTab('Weekend Getaways');
+    else if (nextPath === '/trips/organised-tours') setTripTab('Organised Tours');
+    else if (nextPath === '/trips') setTripTab('all');
   }, []);
 
-  // Sync SEO metadata & JSON-LD per route
+  const navigateTo = useCallback(
+    (href: string, replace = false) => {
+      const url = new URL(href, window.location.origin);
+      const nextPath = normalizePathname(url.pathname);
+      const nextSearch = url.search || '';
+      const target = `${nextPath}${nextSearch}`;
+      if (replace) {
+        window.history.replaceState(null, '', target);
+      } else if (
+        window.location.pathname !== nextPath ||
+        window.location.search !== nextSearch
+      ) {
+        window.history.pushState(null, '', target);
+      }
+      setRoute({ pathname: nextPath, search: nextSearch });
+      syncTripTabForPath(nextPath);
+      if (nextPath === '/search') {
+        const params = new URLSearchParams(nextSearch);
+        setSearchQuery(params.get('q') || '');
+      }
+      window.scrollTo(0, 0);
+    },
+    [syncTripTabForPath]
+  );
+
+  // Listen to browser back/forward navigation & intercept internal anchor clicks
   useEffect(() => {
-    const parts = hashPath.split('/').filter(Boolean);
-    if (hashPath === '/' || hashPath === '') {
-      setSEO(
-        'SIDEQUEST — Curiosity Workbench',
-        'Curated discovery platform for unusual experiences, hidden places, niche hobbies, creative experiments, digital rabbit holes, and trips.',
-        '#/'
-      );
-    } else if (hashPath === '/discover') {
-      setSEO(
-        'Discover Activities, Workshops & Hidden Places — SIDEQUEST',
-        'Filter curated experiences, hidden places, niche hobbies, creative experiments, and digital rabbit holes.',
-        '#/discover'
-      );
-    } else if (CATEGORY_IDS.includes(parts[0] as CategoryId) && parts.length === 1) {
-      const cat = CATEGORIES.find((c) => c.id === parts[0]);
-      if (cat) {
-        setSEO(`${cat.name} — SIDEQUEST`, cat.tagline, `#${cat.route}`, {
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: '#/' },
-            { '@type': 'ListItem', position: 2, name: cat.name, item: `#${cat.route}` },
-          ],
-        });
+    const onPopState = () => {
+      const nextPath = normalizePathname(window.location.pathname);
+      const nextSearch = window.location.search || '';
+      setRoute({ pathname: nextPath, search: nextSearch });
+      syncTripTabForPath(nextPath);
+      if (nextPath === '/search') {
+        const params = new URLSearchParams(nextSearch);
+        setSearchQuery(params.get('q') || '');
       }
-    } else if (
-      (parts[0] === 'discover' || CATEGORY_IDS.includes(parts[0] as CategoryId)) &&
-      parts[1]
-    ) {
-      const d = DISCOVERIES.find((item) => item.slug === parts[1]);
-      if (d) {
-        setSEO(d.seoTitle, d.metaDescription, `#/${d.category}/${d.slug}`, {
-          '@type': 'Article',
-          headline: d.title,
-          description: d.metaDescription,
-          dateModified: d.lastChecked,
-          author: { '@type': 'Organization', name: 'SIDEQUEST' },
-        });
+      window.scrollTo(0, 0);
+    };
+
+    const onDocumentClick = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
       }
-    } else if (parts[0] === 'trips' && parts[1] && !['group-trips', 'weekend-getaways', 'organised-tours'].includes(parts[1])) {
-      const t = TRIPS.find((x) => x.slug === parts[1]);
-      if (t) {
-        setSEO(`${t.title} — SIDEQUEST Trips`, t.editorialNote, `#/trips/${t.slug}`, {
-          '@type': 'TouristTrip',
-          name: t.title,
-          description: t.editorialNote,
-          provider: { '@type': 'Organization', name: t.organiserName },
-        });
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest('a') as HTMLAnchorElement | null;
+      if (!anchor) return;
+      if (anchor.hasAttribute('download')) return;
+      const targetAttr = anchor.getAttribute('target');
+      if (targetAttr && targetAttr !== '_self') return;
+      const rawHref = anchor.getAttribute('href');
+      if (!rawHref) return;
+      if (
+        rawHref.startsWith('#') ||
+        rawHref.startsWith('mailto:') ||
+        rawHref.startsWith('tel:') ||
+        rawHref.startsWith('javascript:')
+      ) {
+        return;
       }
-    } else if (parts[0] === 'trips') {
-      setSEO(
-        'Trips & Organised Travel — SIDEQUEST',
-        'Discover weekend getaways, group trips, and organised travel experiences with transparent verification.',
-        '#/trips'
-      );
-    } else if (parts[0] === 'collections' && parts[1]) {
-      const c = COLLECTIONS.find((item) => slugify(item.title) === parts[1] || item.id === parts[1]);
-      if (c) {
-        setSEO(`${c.title} — SIDEQUEST Collections`, c.subtitle, `#/collections/${slugify(c.title)}`);
+      let parsed: URL;
+      try {
+        parsed = new URL(anchor.href, window.location.origin);
+      } catch {
+        return;
       }
-    } else if (hashPath === '/collections') {
-      setSEO(
-        'Curated Collections — SIDEQUEST',
-        'Thematic collections of unusual hobbies, solo activities, weekend escapes, and internet rabbit holes.',
-        '#/collections'
-      );
-    } else if (parts[0] === 'journal' && parts[1]) {
-      const j = JOURNAL.find((x) => x.slug === parts[1]);
-      if (j) {
-        setSEO(j.seoTitle, j.metaDescription, `#/journal/${j.slug}`, {
-          '@type': 'Article',
-          headline: j.title,
-          description: j.metaDescription,
-          author: { '@type': 'Organization', name: 'SIDEQUEST' },
-        });
-      }
-    } else if (hashPath === '/journal') {
-      setSEO(
-        'Journal — SIDEQUEST',
-        'Original essays on unusual hobbies, digital archives, and creative experiments.',
-        '#/journal'
-      );
-    } else if (hashPath === '/about') {
-      setSEO(
-        'About SIDEQUEST — Philosophy & Curation',
-        'SIDEQUEST exists for people who believe there is always something more interesting to discover.',
-        '#/about'
-      );
-    } else if (hashPath === '/saved') {
-      setSEO(
-        'Saved Discoveries — SIDEQUEST',
-        'Your locally saved discoveries, trips, collections, and journal articles.',
-        '#/saved'
-      );
-    } else if (hashPath === '/search') {
-      setSEO(
-        'Search — SIDEQUEST',
-        'Search activities, hidden places, hobbies, workshops, trips, cities, and journal essays.',
-        '#/search'
-      );
-    }
-  }, [hashPath]);
+      if (parsed.origin !== window.location.origin) return;
+      event.preventDefault();
+      navigateTo(`${parsed.pathname}${parsed.search}`);
+    };
+
+    window.addEventListener('popstate', onPopState);
+    document.addEventListener('click', onDocumentClick);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      document.removeEventListener('click', onDocumentClick);
+    };
+  }, [navigateTo, syncTripTabForPath]);
+
+  // Keep SEO metadata, canonical URL, OpenGraph, Twitter Cards & JSON-LD synced per route
+  useEffect(() => {
+    const origin = window.location.origin;
+    const seo = resolvePageSEO(currentPath, origin);
+    applyDocumentSEO(seo);
+  }, [currentPath]);
 
   const isSaved = useCallback(
     (type: SavedItemType, id: string) => saved.some((s) => s.type === type && s.id === id),
@@ -359,9 +355,17 @@ export default function App() {
 
   const clearFilters = useCallback(() => {
     setFilters(INITIAL_FILTERS);
-    if (window.location.hash !== '#/discover') {
-      window.location.hash = '#/discover';
+    if (currentPath !== '/discover') {
+      navigateTo('/discover');
     }
+  }, [currentPath, navigateTo]);
+
+  const handleSearchQueryChange = useCallback((nextQ: string) => {
+    setSearchQuery(nextQ);
+    const trimmed = nextQ.trim();
+    const target = trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : '/search';
+    window.history.replaceState(null, '', target);
+    setRoute({ pathname: '/search', search: trimmed ? `?q=${encodeURIComponent(trimmed)}` : '' });
   }, []);
 
   const toggleCompareTrip = useCallback((id: string) => {
@@ -395,10 +399,10 @@ export default function App() {
     showToast('Link copied to clipboard');
   }, [showToast]);
 
-  const parts = hashPath.split('/').filter(Boolean);
+  const parts = currentPath.split('/').filter(Boolean);
 
   const renderMainContent = () => {
-    if (hashPath === '/' || hashPath === '') {
+    if (currentPath === '/' || currentPath === '') {
       return (
         <HomePage
           location={location}
@@ -417,7 +421,7 @@ export default function App() {
       );
     }
 
-    if (hashPath === '/discover') {
+    if (currentPath === '/discover') {
       return (
         <DiscoverPage
           forcedCatId={null}
@@ -476,13 +480,16 @@ export default function App() {
     }
 
     if (
-      hashPath === '/trips' ||
-      hashPath === '/trips/group-trips' ||
-      hashPath === '/trips/weekend-getaways' ||
-      hashPath === '/trips/organised-tours'
+      currentPath === '/trips' ||
+      currentPath === '/trips/group-trips' ||
+      currentPath === '/trips/weekend-getaways' ||
+      currentPath === '/trips/organised-tours'
     ) {
+      const tripSubpage =
+        parts[0] === 'trips' && parts[1] ? parts[1] : null;
       return (
         <TripsPage
+          tripSubpage={tripSubpage}
           tripTab={tripTab}
           tripDeparture={tripDeparture}
           compareTripIds={compareTripIds}
@@ -510,7 +517,7 @@ export default function App() {
       );
     }
 
-    if (hashPath === '/collections') {
+    if (currentPath === '/collections') {
       return (
         <CollectionsPage
           view={collectionsView}
@@ -533,7 +540,7 @@ export default function App() {
       );
     }
 
-    if (hashPath === '/journal') {
+    if (currentPath === '/journal') {
       return <JournalPage />;
     }
 
@@ -547,14 +554,14 @@ export default function App() {
       );
     }
 
-    if (hashPath === '/about') return <AboutPage />;
-    if (hashPath === '/saved') return <SavedPage saved={saved} onToggleSave={toggleSave} />;
+    if (currentPath === '/about') return <AboutPage />;
+    if (currentPath === '/saved') return <SavedPage saved={saved} onToggleSave={toggleSave} />;
 
-    if (hashPath === '/search') {
+    if (currentPath === '/search') {
       return (
         <SearchPage
           query={searchQuery}
-          onQueryChange={setSearchQuery}
+          onQueryChange={handleSearchQueryChange}
           compareTripIds={compareTripIds}
           isSaved={isSaved}
           onToggleSave={toggleSave}
@@ -563,7 +570,7 @@ export default function App() {
       );
     }
 
-    if (hashPath === '/location' || hashPath === '/locations') {
+    if (currentPath === '/location' || currentPath === '/locations') {
       return <LocationIndexPage />;
     }
 
@@ -626,7 +633,7 @@ export default function App() {
       <Header
         location={location}
         savedCount={saved.length}
-        currentPath={hashPath}
+        currentPath={currentPath}
         bannerDismissed={bannerDismissed}
         onOpenLocation={() => setLocationModalOpen(true)}
         onBrowseGlobal={browseGlobal}
